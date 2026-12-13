@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Progress Display & Inventory Bin - EIGER 2002</title>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #081226; --card: #112240; --blue: #3b82f6; --cyan: #38bdf8;
+      --text: #f8fafc; --muted: #94a3b8; --green: #10b981; --amber: #f59e0b; --red: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .container { max-width: 1280px; margin: 0 auto; padding: 14px; }
+    .header { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 14px 18px; border-radius: 12px; border-bottom: 2px solid var(--blue); margin-bottom: 18px; }
+    .header h1 { margin: 0; font-size: 1.15rem; }
+    .badge { background: var(--blue); padding: 4px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: bold; }
+    .card { background: var(--card); padding: 20px; border-radius: 12px; border: 1px solid #1e3a5f; margin-bottom: 16px; }
+    .login-box { max-width: 400px; margin: 60px auto; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    @media (min-width: 820px) { .grid { grid-template-columns: 440px 1fr; align-items: start; } }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin: 12px 0 5px; }
+    input, select, textarea { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #334155; background: #081226; color: white; font-size: 0.95rem; }
+    button { width: 100%; padding: 11px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 12px; font-size: 0.95rem; }
+    .btn-blue { background: var(--blue); color: white; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-amber { background: var(--amber); color: #451a03; }
+    .btn-red { background: var(--red); color: white; width: auto; margin: 0; padding: 6px 10px; font-size: 0.8rem; }
+    .scan-item { background: #081226; padding: 10px 12px; border-radius: 8px; margin-top: 8px; border-left: 4px solid var(--cyan); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .bin-tag { font-size: 0.75rem; color: var(--cyan); display: block; margin-top: 3px; }
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #1e3a5f; }
+    th { background: #081226; color: var(--cyan); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <!-- LOGIN -->
+  <div id="loginView" class="card login-box">
+    <h2 style="text-align:center; margin-top:0;">PROGRESS DISPLAY 2002</h2>
+    <p style="text-align:center; color:var(--muted); font-size:0.85rem;">EIGER Flagship Store Sumatera</p>
+    <label>NIK / Username</label>
+    <input type="text" id="nikInput" placeholder="Contoh: 200201 atau admin">
+    <label>Password</label>
+    <input type="password" id="passInput" placeholder="Masukkan password">
+    <button class="btn-blue" id="btnLogin" onclick="login()">MASUK</button>
+    <p id="loginErr" style="color:var(--red); text-align:center; font-size:0.85rem;"></p>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appView" class="hidden">
+    <div class="header">
+      <div>
+        <h1>PROGRESS DISPLAY & INVENTORY BIN</h1>
+        <small id="userLabel" style="color:var(--muted);"></small>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span id="roleBadge" class="badge">STAFF</span>
+        <button class="btn-red" onclick="logout()">Keluar</button>
+      </div>
+    </div>
+
+    <!-- PANEL KHUSUS ADMIN: UPDATE INVENTORY BY BIN -->
+    <div id="adminBinPanel" class="card hidden" style="border-color: var(--amber);">
+      <h3 style="margin-top:0; color:var(--amber);">Update Database Inventory by Bin (Khusus Admin)</h3>
+      <p style="font-size:0.85rem; color:var(--muted); margin-top:0;">Pilih file ekspor harian <code>export_by_bin_*.xlsx</code> untuk memperbarui tab <strong>INVENTORY_BY_BIN</strong> di Google Sheets secara otomatis.</p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <input type="file" id="binFileInput" accept=".xlsx,.xls,.csv" style="flex:1; min-width:240px;">
+        <button class="btn-amber" id="btnUploadBin" style="width:auto; margin-top:0; padding:11px 20px;" onclick="uploadBinExcel()">Upload & Sinkronkan Bin</button>
+      </div>
+      <small id="uploadStatus" style="display:block; margin-top:8px; color:var(--cyan);"></small>
+    </div>
+
+    <div class="grid">
+      <!-- PANEL INPUT STAFF -->
+      <div class="card">
+        <h3 style="margin-top:0;">Scan Artikel Display & Hangtag</h3>
+        <label>Tanggal Progress</label>
+        <input type="date" id="tglInput">
+
+        <label>Scan Barcode / Input SKU atau Generic Code</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="skuInput" placeholder="Scan / ketik kode artikel..." onkeypress="if(event.key==='Enter') tambahScan()">
+          <button class="btn-blue" style="width:95px; margin-top:0;" onclick="tambahScan()">Tambah</button>
+        </div>
+        <button class="btn-blue" style="background:#1d4ed8;" onclick="toggleCam()">📷 Scan Kamera HP</button>
+        <div id="reader" class="hidden" style="margin-top:10px;"></div>
+
+        <div id="scanList" style="max-height:300px; overflow-y:auto; margin-top:10px;"></div>
+
+        <label>Status Pekerjaan</label>
+        <select id="statusSelect" onchange="document.getElementById('overBox').classList.toggle('hidden', this.value !== 'OVERHANDLE')">
+          <option value="SELESAI">SELESAI (Tuntas & Sudah Hangtag)</option>
+          <option value="OVERHANDLE">OVERHANDLE (Belum selesai / Lanjut shift)</option>
+        </select>
+
+        <div id="overBox" class="hidden">
+          <label>Catatan Overhandle (Wajib diisi)</label>
+          <textarea id="catatanInput" rows="2" placeholder="Contoh: Sisa 3 artikel di rak WA-04-07-28 belum turun display..."></textarea>
+        </div>
+
+        <button class="btn-green" id="btnSubmit" onclick="submitProgress()">SUBMIT PROGRESS</button>
+      </div>
+
+      <!-- PANEL MONITORING -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <h3 style="margin:0;">Monitoring Progress Display</h3>
+          <input type="date" id="filterTgl" style="width:auto;" onchange="loadDashboard()">
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Jam</th>
+                <th>Staff</th>
+                <th>Artikel & Produk</th>
+                <th>Hangtag</th>
+                <th>Status</th>
+                <th>Catatan</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyLog"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // TEMPEL URL WEB APP APPS SCRIPT ANDA DI SINI
+  const API_URL = "https://script.google.com/macros/s/AKfycbyEgDCrSNfsQAODIjW-hVxaYMvyu5wuaMS-PrjXMnhbmpM9dGuwmQWF5UazvdLIx4Bx/exec";
+
+  let user = JSON.parse(localStorage.getItem('eiger2002_user') || 'null');
+  let items = [];
+  let scanner = null;
+
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('tglInput').value = today;
+  document.getElementById('filterTgl').value = today;
+
+  if (user) initApp();
+
+  async function login() {
+    const nik = document.getElementById('nikInput').value;
+    const password = document.getElementById('passInput').value;
+    const btn = document.getElementById('btnLogin');
+    btn.innerText = "Memeriksa..."; btn.disabled = true;
+    try {
+      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'login', nik, password }) });
+      const data = await res.json();
+      if (data.status === 'success') {
+        user = data.user;
+        localStorage.setItem('eiger2002_user', JSON.stringify(user));
+        initApp();
+      } else {
+        document.getElementById('loginErr').innerText = data.message;
+      }
+    } catch (e) {
+      document.getElementById('loginErr').innerText = "Gagal terhubung ke server.";
+    } finally {
+      btn.innerText = "MASUK"; btn.disabled = false;
+    }
+  }
+
+  function initApp() {
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    document.getElementById('userLabel').innerText = `${user.nama} (${user.nik})`;
+    document.getElementById('roleBadge').innerText = user.role;
+    if (user.role === 'ADMIN') document.getElementById('adminBinPanel').classList.remove('hidden');
+    loadDashboard();
+  }
+
+  function logout() { localStorage.removeItem('eiger2002_user'); location.reload(); }
+
+  async function tambahScan(camCode = null) {
+    const input = document.getElementById('skuInput');
+    const code = (camCode || input.value).trim().toUpperCase();
+    if (!code) return;
+    input.value = "";
+
+    const idx = items.length;
+    items.unshift({ artikel: code, namaProduk: 'Mencari di Inventory Bin...', binInfo: '' });
+    renderScans();
+
+    try {
+      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'lookupSku', code }) });
+      const info = await res.json();
+      const target = items.find(x => x.artikel === code);
+      if (target && info.status === 'success') {
+        target.namaProduk = info.skuName;
+        target.binInfo = `Sales: ${info.salesArea} | Gudang: ${info.warehouse}`;
+        renderScans();
+      }
+    } catch (e) {}
+  }
+
+  function renderScans() {
+    document.getElementById('scanList').innerHTML = items.map((it, i) => `
+      <div class="scan-item">
+        <div>
+          <strong>${it.artikel}</strong> — <span style="color:var(--green); font-size:0.8rem;">✔ Hangtag</span>
+          <div style="font-size:0.83rem; margin-top:2px;">${it.namaProduk}</div>
+          <span class="bin-tag">${it.binInfo}</span>
+        </div>
+        <button class="btn-red" onclick="items.splice(${i},1); renderScans();">Hapus</button>
+      </div>
+    `).join('');
+  }
+
+  function toggleCam() {
+    const el = document.getElementById('reader');
+    if (el.classList.contains('hidden')) {
+      el.classList.remove('hidden');
+      scanner = new Html5Qrcode("reader");
+      scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 120 } }, txt => tambahScan(txt));
+    } else {
+      scanner.stop().then(() => el.classList.add('hidden'));
+    }
+  }
+
+  async function submitProgress() {
+    if (!items.length) return alert("Scan minimal 1 artikel!");
+    const statusKerja = document.getElementById('statusSelect').value;
+    const catatan = document.getElementById('catatanInput').value;
+    if (statusKerja === 'OVERHANDLE' && !catatan.trim()) return alert("Isi catatan overhandle terlebih dahulu!");
+
+    const btn = document.getElementById('btnSubmit');
+    btn.innerText = "Mengirim..."; btn.disabled = true;
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'submitProgress', tanggal: document.getElementById('tglInput').value,
+          nik: user.nik, nama: user.nama, items, statusKerja, catatan
+        })
+      });
+      const data = await res.json();
+      if (data.status === 'success') {
+        alert("Berhasil disimpan ke Google Sheets!");
+        items = []; renderScans(); document.getElementById('catatanInput').value = "";
+        loadDashboard();
+      }
+    } finally {
+      btn.innerText = "SUBMIT PROGRESS"; btn.disabled = false;
+    }
+  }
+
+  async function loadDashboard() {
+    const tanggal = document.getElementById('filterTgl').value;
+    const tbody = document.getElementById('tbodyLog');
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Memuat data...</td></tr>';
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'getDashboard', tanggal }) });
+    const data = await res.json();
+    const rows = (data.data || []).filter(r => user.role === 'ADMIN' || String(r.nik) === String(user.nik));
+    tbody.innerHTML = rows.length ? rows.map(r => `
+      <tr>
+        <td>${r.waktu}</td>
+        <td><strong>${r.nama}</strong><br><small>${r.nik}</small></td>
+        <td><strong>${r.artikel}</strong><br><small style="color:var(--muted);">${r.namaProduk}</small></td>
+        <td>${r.hangtag}</td>
+        <td style="color:${r.status === 'OVERHANDLE' ? 'var(--amber)' : 'var(--green)'}; font-weight:bold;">${r.status}</td>
+        <td>${r.catatan}</td>
+      </tr>
+    `).join('') : '<tr><td colspan="6" style="text-align:center;">Belum ada data pada tanggal ini.</td></tr>';
+  }
+
+  // Upload file export_by_bin.xlsx langsung ke Google Sheets (bertahap 2.500 baris per batch)
+  function uploadBinExcel() {
+    const file = document.getElementById('binFileInput').files[0];
+    if (!file) return alert("Pilih file export_by_bin (.xlsx / .csv) terlebih dahulu!");
+    const statusEl = document.getElementById('uploadStatus');
+    const btn = document.getElementById('btnUploadBin');
+    btn.disabled = true; statusEl.innerText = "Membaca file Excel...";
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+      const dataRows = rows.slice(1).filter(r => r.length > 0); // tanpa header
+      const CHUNK = 2500;
+
+      for (let i = 0; i < dataRows.length; i += CHUNK) {
+        const chunk = dataRows.slice(i, i + CHUNK);
+        statusEl.innerText = `Mengunggah baris ${i + 1} - ${Math.min(i + CHUNK, dataRows.length)} dari ${dataRows.length}...`;
+        await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'uploadBinBatch', isFirstBatch: i === 0, rows: chunk })
+        });
+      }
+      statusEl.innerText = `Selesai! ${dataRows.length} baris Inventory by Bin berhasil diperbarui.`;
+      btn.disabled = false;
+    };
+    reader.readAsArrayBuffer(file);
+  }
+</script>
+</body>
+</html>
