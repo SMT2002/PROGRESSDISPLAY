@@ -2,214 +2,401 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Progress Display & Inventory Bin - EIGER 2002</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>EIGER 2002 • Display & Hangtag Mission</title>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
     :root {
-      --bg: #081226; --card: #112240; --blue: #3b82f6; --cyan: #38bdf8;
-      --text: #f8fafc; --muted: #94a3b8; --green: #10b981; --amber: #f59e0b; --red: #ef4444;
+      --bg: #070f1e; --card: #0f1c36; --card-2: #16284c;
+      --blue: #3b82f6; --cyan: #38bdf8; --green: #10b981;
+      --amber: #f59e0b; --red: #ef4444; --text: #f8fafc; --muted: #94a3b8;
     }
-    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
-    .container { max-width: 1280px; margin: 0 auto; padding: 14px; }
-    .header { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 14px 18px; border-radius: 12px; border-bottom: 2px solid var(--blue); margin-bottom: 18px; }
-    .header h1 { margin: 0; font-size: 1.15rem; }
-    .badge { background: var(--blue); padding: 4px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: bold; }
-    .card { background: var(--card); padding: 20px; border-radius: 12px; border: 1px solid #1e3a5f; margin-bottom: 16px; }
-    .login-box { max-width: 400px; margin: 60px auto; }
-    .grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
-    @media (min-width: 820px) { .grid { grid-template-columns: 440px 1fr; align-items: start; } }
-    label { display: block; font-size: 0.82rem; color: var(--muted); margin: 12px 0 5px; }
-    input, select, textarea { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #334155; background: #081226; color: white; font-size: 0.95rem; }
-    button { width: 100%; padding: 11px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 12px; font-size: 0.95rem; }
-    .btn-blue { background: var(--blue); color: white; }
-    .btn-green { background: var(--green); color: #052e16; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 30px; }
+    .app-shell { max-width: 520px; margin: 0 auto; padding: 12px; }
+    @media (min-width: 860px) {
+      .app-shell { max-width: 1120px; }
+      .desktop-grid { display: grid; grid-template-columns: 460px 1fr; gap: 18px; align-items: start; }
+    }
+
+    /* Top Bar */
+    .topbar { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #0f1c36, #172b52); padding: 12px 14px; border-radius: 14px; border: 1px solid #243b6b; margin-bottom: 12px; position: sticky; top: 8px; z-index: 40; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
+    .user-pill { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, var(--blue), var(--cyan)); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #051124; font-size: 1rem; }
+    .timer-badge { background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--cyan); padding: 4px 9px; border-radius: 99px; font-size: 0.72rem; font-weight: 700; }
+    .timer-warn { background: rgba(239, 68, 68, 0.25); border-color: var(--red); color: #fca5a5; animation: pulse 1s infinite; }
+
+    /* Cards & Banners */
+    .card { background: var(--card); border: 1px solid #1e3561; border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.28); }
+    .sop-banner { background: linear-gradient(90deg, rgba(245,158,11,0.18), rgba(239,68,68,0.14)); border: 1px solid rgba(245,158,11,0.55); border-radius: 12px; padding: 11px 13px; margin-bottom: 12px; display: flex; gap: 10px; align-items: center; }
+    .over-banner { background: rgba(245,158,11,0.12); border: 1px solid var(--amber); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+
+    /* Locked Date Badge */
+    .date-lock { display: flex; justify-content: space-between; align-items: center; background: #091326; border: 1px solid #243b6b; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 0.85rem; }
+
+    /* Inputs & Buttons */
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin: 10px 0 5px; font-weight: 600; }
+    input, select, textarea { width: 100%; padding: 12px; border-radius: 11px; border: 1.5px solid #284275; background: #070f1e; color: white; font-size: 0.96rem; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(56,189,248,0.18); }
+    .scan-box { border-color: var(--blue); background: #050c18; font-weight: 700; letter-spacing: 0.5px; }
+
+    button { width: 100%; padding: 12px; border: none; border-radius: 11px; font-weight: 700; font-size: 0.92rem; cursor: pointer; transition: 0.15s; }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(135deg, #2563eb, #3b82f6); color: white; }
+    .btn-green { background: linear-gradient(135deg, #059669, #10b981); color: #022c22; font-size: 1rem; }
     .btn-amber { background: var(--amber); color: #451a03; }
-    .btn-red { background: var(--red); color: white; width: auto; margin: 0; padding: 6px 10px; font-size: 0.8rem; }
-    .scan-item { background: #081226; padding: 10px 12px; border-radius: 8px; margin-top: 8px; border-left: 4px solid var(--cyan); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .bin-tag { font-size: 0.75rem; color: var(--cyan); display: block; margin-top: 3px; }
-    .table-wrap { overflow-x: auto; margin-top: 12px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #1e3a5f; }
-    th { background: #081226; color: var(--cyan); }
+    .btn-ghost { background: #16284c; color: var(--cyan); border: 1px solid #284275; }
+    .btn-sm { width: auto; padding: 6px 10px; font-size: 0.75rem; border-radius: 8px; }
+    .btn-danger-sm { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); width: auto; padding: 6px 10px; font-size: 0.75rem; border-radius: 8px; }
+
+    /* Scanned Item Card */
+    .scan-item { background: #091326; border: 1px solid #223966; border-left: 4px solid var(--green); border-radius: 11px; padding: 10px 12px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .scan-meta { font-size: 0.75rem; color: var(--cyan); margin-top: 2px; }
+
+    /* Tabs */
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #091326; padding: 5px; border-radius: 12px; margin-bottom: 12px; }
+    .tab-btn { padding: 8px 4px; font-size: 0.78rem; background: transparent; color: var(--muted); border-radius: 9px; }
+    .tab-btn.active { background: var(--blue); color: white; }
+
+    /* Leaderboard & History */
+    .lb-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #091326; border-radius: 10px; margin-bottom: 7px; border: 1px solid #1c3159; }
+    .hist-item { background: #091326; border: 1px solid #1c3159; border-radius: 11px; padding: 11px; margin-bottom: 8px; }
+    .hist-canceled { opacity: 0.58; border-left: 4px solid var(--red); }
+
+    /* Modals */
+    .modal-bg { position: fixed; inset: 0; background: rgba(3,8,18,0.85); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 99; }
+    .modal-card { background: var(--card); border: 1px solid #33538f; border-radius: 18px; padding: 22px; max-width: 390px; width: 100%; text-align: center; }
     .hidden { display: none !important; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
   </style>
 </head>
 <body>
-<div class="container">
-  <!-- LOGIN -->
-  <div id="loginView" class="card login-box">
-    <h2 style="text-align:center; margin-top:0;">PROGRESS DISPLAY 2002</h2>
-    <p style="text-align:center; color:var(--muted); font-size:0.85rem;">EIGER Flagship Store Sumatera</p>
-    <label>NIK / Username</label>
-    <input type="text" id="nikInput" placeholder="Contoh: 200201 atau admin">
-    <label>Password</label>
-    <input type="password" id="passInput" placeholder="Masukkan password">
-    <button class="btn-blue" id="btnLogin" onclick="login()">MASUK</button>
-    <p id="loginErr" style="color:var(--red); text-align:center; font-size:0.85rem;"></p>
-  </div>
 
-  <!-- MAIN APP -->
+<div class="app-shell">
+  <!-- VIEW 1: LOGIN FORM -->
+  <form id="loginView" class="card" style="max-width:410px; margin: 45px auto;" onsubmit="event.preventDefault(); handleLogin();">
+    <div style="text-align:center; margin-bottom:14px;">
+      <div style="display:inline-block; background:rgba(59,130,246,0.16); color:var(--cyan); padding:5px 12px; border-radius:99px; font-size:0.75rem; font-weight:700;">EIGER SUMATERA 2002</div>
+      <h2 style="margin:8px 0 4px;">DISPLAY & HANGTAG MISSION</h2>
+      <p style="margin:0; font-size:0.82rem; color:var(--muted);">Login dengan NIK Anda sebelum memulai progress</p>
+    </div>
+
+    <label for="nikInput">NIK / Username</label>
+    <input type="text" id="nikInput" placeholder="Contoh: 240682" autocomplete="username" required>
+
+    <label for="passInput">Password</label>
+    <input type="password" id="passInput" placeholder="Masukkan password" autocomplete="current-password" required>
+
+    <button type="submit" class="btn-primary" id="btnLogin" style="margin-top:16px;">MULAI SHIFT</button>
+    <p id="loginErr" style="color:var(--red); text-align:center; font-size:0.82rem; margin:10px 0 0;"></p>
+  </form>
+
+  <!-- VIEW 2: MAIN APP -->
   <div id="appView" class="hidden">
-    <div class="header">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="user-pill">
+        <div class="avatar" id="avatarInitial">R</div>
+        <div>
+          <div style="font-weight:800; font-size:0.9rem;" id="userNameDisplay">REZA</div>
+          <div style="font-size:0.72rem; color:var(--muted);" id="userSubDisplay">NIK 240682 • STAFF</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:7px;">
+        <span id="idleTimerBadge" class="timer-badge">Auto-Out 20:00</span>
+        <button type="button" class="btn-danger-sm" onclick="logoutManual()">Keluar</button>
+      </div>
+    </div>
+
+    <!-- ADMIN PANEL: UPLOAD INVENTORY BY BIN -->
+    <div id="adminPanel" class="card hidden" style="border-color:var(--amber);">
+      <div style="font-weight:800; color:var(--amber); font-size:0.9rem; margin-bottom:6px;">⚙️ Update Inventory by Bin (Admin)</div>
+      <div style="display:flex; gap:8px;">
+        <input type="file" id="binFile" accept=".xlsx,.xls,.csv" style="padding:8px; font-size:0.8rem;">
+        <button type="button" class="btn-amber btn-sm" id="btnUploadBin" onclick="uploadBinExcel()">Sync Bin</button>
+      </div>
+      <small id="uploadInfo" style="color:var(--cyan); display:block; margin-top:6px;"></small>
+    </div>
+
+    <!-- OPERAN OVERHANDLE DARI SHIFT SEBELUMNYA -->
+    <div id="overhandleAlertBox" class="over-banner hidden">
+      <div style="font-weight:800; color:var(--amber); font-size:0.84rem; margin-bottom:6px;">⚠️ OPERAN OVERHANDLE SHIFT SEBELUMNYA</div>
+      <div id="overhandleList"></div>
+    </div>
+
+    <div class="desktop-grid">
+      <!-- KOLOM KIRI: MISSION SCANNER -->
       <div>
-        <h1>PROGRESS DISPLAY & INVENTORY BIN</h1>
-        <small id="userLabel" style="color:var(--muted);"></small>
-      </div>
-      <div style="display:flex; gap:8px; align-items:center;">
-        <span id="roleBadge" class="badge">STAFF</span>
-        <button class="btn-red" onclick="logout()">Keluar</button>
-      </div>
-    </div>
+        <!-- REMINDER TAG ORANGE & STEAMER -->
+        <div class="sop-banner">
+          <div style="font-size:1.5rem;">🔥🏷️</div>
+          <div style="font-size:0.8rem; line-height:1.35;">
+            <strong style="color:#fcd34d;">WAJIB CEK SEBELUM SCAN:</strong><br>
+            Pastikan <strong>Tag Orange sudah terpasang</strong> &amp; produk <strong>sudah di-Steamer</strong>, lalu tembak barcode <strong>Hangtag Cokelat</strong>.
+          </div>
+        </div>
 
-    <!-- PANEL KHUSUS ADMIN: UPDATE INVENTORY BY BIN -->
-    <div id="adminBinPanel" class="card hidden" style="border-color: var(--amber);">
-      <h3 style="margin-top:0; color:var(--amber);">Update Database Inventory by Bin (Khusus Admin)</h3>
-      <p style="font-size:0.85rem; color:var(--muted); margin-top:0;">Pilih file ekspor harian <code>export_by_bin_*.xlsx</code> untuk memperbarui tab <strong>INVENTORY_BY_BIN</strong> di Google Sheets secara otomatis.</p>
-      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-        <input type="file" id="binFileInput" accept=".xlsx,.xls,.csv" style="flex:1; min-width:240px;">
-        <button class="btn-amber" id="btnUploadBin" style="width:auto; margin-top:0; padding:11px 20px;" onclick="uploadBinExcel()">Upload & Sinkronkan Bin</button>
-      </div>
-      <small id="uploadStatus" style="display:block; margin-top:8px; color:var(--cyan);"></small>
-    </div>
+        <div class="card">
+          <!-- TANGGAL TERKUNCI -->
+          <div class="date-lock">
+            <span style="color:var(--muted);">🔒 Tanggal Progress (Terkunci):</span>
+            <strong style="color:var(--cyan);" id="lockedDateLabel">-</strong>
+          </div>
 
-    <div class="grid">
-      <!-- PANEL INPUT STAFF -->
+          <label for="skuInput">Scan Hangtag Cokelat (Auto-Focus Honeywell)</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="skuInput" class="scan-box" inputmode="none" placeholder="Tembak laser / ketik SKU..." onkeydown="if(event.key==='Enter'){event.preventDefault(); addScan();}">
+            <button type="button" class="btn-ghost btn-sm" onclick="toggleKeyboard()" title="Buka Keyboard Manual">⌨️</button>
+            <button type="button" class="btn-primary btn-sm" onclick="addScan()">+ Add</button>
+          </div>
+
+          <button type="button" class="btn-ghost" style="margin-top:9px; padding:9px; font-size:0.82rem;" onclick="toggleCam()">📷 Gunakan Kamera HP</button>
+          <div id="reader" class="hidden" style="margin-top:8px; border-radius:10px; overflow:hidden;"></div>
+
+          <!-- DAFTAR SCAN SEMENTARA + TOMBOL BATAL -->
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+            <span style="font-size:0.82rem; font-weight:700;">Antrean Artikel (<span id="scanCount">0</span>)</span>
+            <button type="button" id="btnClearAll" class="btn-danger-sm hidden" onclick="clearAllScans()">Batalkan Semua</button>
+          </div>
+          <div id="scanList" style="max-height:270px; overflow-y:auto;"></div>
+
+          <label>Status Akhir Pekerjaan</label>
+          <select id="statusWork" onchange="document.getElementById('overNoteBox').classList.toggle('hidden', this.value !== 'OVERHANDLE')">
+            <option value="SELESAI">✅ SELESAI (Tuntas &amp; Siap Display)</option>
+            <option value="OVERHANDLE">⏳ OVERHANDLE (Belum Selesai / Oper Shift)</option>
+          </select>
+
+          <div id="overNoteBox" class="hidden">
+            <label>Catatan Overhandle untuk Shift Berikutnya (Wajib)</label>
+            <textarea id="overNoteInput" rows="2" placeholder="Misal: Sisa 6 pcs jaket di rak steamer belum dipasang tag orange..."></textarea>
+          </div>
+
+          <button type="button" class="btn-green" id="btnSubmit" style="margin-top:14px;" onclick="submitMission()">🚀 SUBMIT PROGRESS</button>
+        </div>
+      </div>
+
+      <!-- KOLOM KANAN: RIWAYAT, PEMBATALAN & LEADERBOARD -->
       <div class="card">
-        <h3 style="margin-top:0;">Scan Artikel Display & Hangtag</h3>
-        <label>Tanggal Progress</label>
-        <input type="date" id="tglInput">
-
-        <label>Scan Barcode / Input SKU atau Generic Code</label>
-        <div style="display:flex; gap:8px;">
-          <input type="text" id="skuInput" placeholder="Scan / ketik kode artikel..." onkeypress="if(event.key==='Enter') tambahScan()">
-          <button class="btn-blue" style="width:95px; margin-top:0;" onclick="tambahScan()">Tambah</button>
-        </div>
-        <button class="btn-blue" style="background:#1d4ed8;" onclick="toggleCam()">📷 Scan Kamera HP</button>
-        <div id="reader" class="hidden" style="margin-top:10px;"></div>
-
-        <div id="scanList" style="max-height:300px; overflow-y:auto; margin-top:10px;"></div>
-
-        <label>Status Pekerjaan</label>
-        <select id="statusSelect" onchange="document.getElementById('overBox').classList.toggle('hidden', this.value !== 'OVERHANDLE')">
-          <option value="SELESAI">SELESAI (Tuntas & Sudah Hangtag)</option>
-          <option value="OVERHANDLE">OVERHANDLE (Belum selesai / Lanjut shift)</option>
-        </select>
-
-        <div id="overBox" class="hidden">
-          <label>Catatan Overhandle (Wajib diisi)</label>
-          <textarea id="catatanInput" rows="2" placeholder="Contoh: Sisa 3 artikel di rak WA-04-07-28 belum turun display..."></textarea>
+        <div class="tabs">
+          <button type="button" class="tab-btn active" id="tabBtnRecent" onclick="switchTab('recent')">🕒 Progress Terakhir</button>
+          <button type="button" class="tab-btn" id="tabBtnLb" onclick="switchTab('lb')">🏆 Top Progress</button>
+          <button type="button" class="tab-btn" id="tabBtnMine" onclick="switchTab('mine')">👤 Milik Saya</button>
         </div>
 
-        <button class="btn-green" id="btnSubmit" onclick="submitProgress()">SUBMIT PROGRESS</button>
-      </div>
-
-      <!-- PANEL MONITORING -->
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <h3 style="margin:0;">Monitoring Progress Display</h3>
-          <input type="date" id="filterTgl" style="width:auto;" onchange="loadDashboard()">
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Jam</th>
-                <th>Staff</th>
-                <th>Artikel & Produk</th>
-                <th>Hangtag</th>
-                <th>Status</th>
-                <th>Catatan</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyLog"></tbody>
-          </table>
-        </div>
+        <div id="tabRecent"></div>
+        <div id="tabLb" class="hidden"></div>
+        <div id="tabMine" class="hidden"></div>
       </div>
     </div>
   </div>
 </div>
 
+<!-- MODAL MOTIVASI SUKSES -->
+<div id="successModal" class="modal-bg hidden">
+  <div class="modal-card">
+    <div style="font-size:3rem;">🎉</div>
+    <h2 style="margin:8px 0 4px; color:var(--green);" id="motTitle">GOOD JOB!</h2>
+    <p style="font-size:0.9rem; color:var(--text); margin:6px 0 16px;" id="motBody"></p>
+    <button type="button" class="btn-primary" onclick="closeSuccessModal()">Lanjut Scan Berikutnya</button>
+  </div>
+</div>
+
+<!-- MODAL PERINGATAN AUTO-LOGOUT 60 DETIK -->
+<div id="idleModal" class="modal-bg hidden">
+  <div class="modal-card" style="border-color:var(--red);">
+    <div style="font-size:2.4rem;">⏳</div>
+    <h3 style="margin:8px 0 4px; color:#fca5a5;">Sesi Hampir Berakhir!</h3>
+    <p style="font-size:0.85rem; color:var(--muted);">Tidak ada aktivitas selama 19 menit. Akun akan otomatis keluar dalam <strong id="idleCountdownText" style="color:white;">60</strong> detik agar tidak dipakai PIC lain.</p>
+    <button type="button" class="btn-green" onclick="resetIdleTimer()">Saya Masih Aktif (Lanjutkan)</button>
+  </div>
+</div>
+
 <script>
-  // TEMPEL URL WEB APP APPS SCRIPT ANDA DI SINI
+  // TEMPEL URL WEB APP APPS SCRIPT ANDA (akhiran /exec) DI SINI
   const API_URL = "https://script.google.com/macros/s/AKfycbyEgDCrSNfsQAODIjW-hVxaYMvyu5wuaMS-PrjXMnhbmpM9dGuwmQWF5UazvdLIx4Bx/exec";
 
-  let user = JSON.parse(localStorage.getItem('eiger2002_user') || 'null');
-  let items = [];
+  const IDLE_LIMIT_SEC = 20 * 60; // 20 menit
+  let idleSecondsLeft = IDLE_LIMIT_SEC;
+  let idleInterval = null;
+
+  let currentUser = JSON.parse(sessionStorage.getItem('eiger2002_session') || 'null');
+  let lockedDate = "";
+  let queueItems = JSON.parse(sessionStorage.getItem('eiger2002_draft') || '[]');
+  let dashData = { recent: [], overhandles: [], leaderboard: [] };
   let scanner = null;
 
-  const today = new Date().toISOString().split('T')[0];
-  document.getElementById('tglInput').value = today;
-  document.getElementById('filterTgl').value = today;
+  const MOTIVATIONS = [
+    "Mantap! Rak display makin rapi dan harga 100% akurat!",
+    "Kerja cepat & teliti! Terima kasih sudah menjaga standar EIGER Sumatera 2002!",
+    "Luar biasa! Satu misi selesai tanpa celah salah harga!",
+    "Keren! Tim kasir dan pelanggan pasti terbantu dengan tag yang akurat!"
+  ];
 
-  if (user) initApp();
+  if (currentUser) startApp();
 
-  async function login() {
-    const nik = document.getElementById('nikInput').value;
-    const password = document.getElementById('passInput').value;
+  async function apiCall(payload) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  }
+
+  async function handleLogin() {
+    const nik = document.getElementById('nikInput').value.trim();
+    const password = document.getElementById('passInput').value.trim();
+    const errEl = document.getElementById('loginErr');
     const btn = document.getElementById('btnLogin');
-    btn.innerText = "Memeriksa..."; btn.disabled = true;
+
+    if (!API_URL || API_URL.includes("PASTE_URL_WEB_APP")) {
+      errEl.innerText = "API_URL belum diisi dengan URL Web App (/exec) dari Apps Script.";
+      return;
+    }
+
+    errEl.innerText = "";
+    btn.innerText = "Memverifikasi NIK...";
+    btn.disabled = true;
+
     try {
-      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'login', nik, password }) });
-      const data = await res.json();
-      if (data.status === 'success') {
-        user = data.user;
-        localStorage.setItem('eiger2002_user', JSON.stringify(user));
-        initApp();
+      const res = await apiCall({ action: 'login', nik, password });
+      if (res.status === 'success') {
+        currentUser = res.user;
+        lockedDate = res.serverDate;
+        sessionStorage.setItem('eiger2002_session', JSON.stringify(currentUser));
+        startApp();
       } else {
-        document.getElementById('loginErr').innerText = data.message;
+        errEl.innerText = res.message;
       }
     } catch (e) {
-      document.getElementById('loginErr').innerText = "Gagal terhubung ke server.";
+      errEl.innerText = "Gagal terhubung ke server Spreadsheet. Cek izin deployment Apps Script.";
     } finally {
-      btn.innerText = "MASUK"; btn.disabled = false;
+      btn.innerText = "MULAI SHIFT";
+      btn.disabled = false;
     }
   }
 
-  function initApp() {
+  function startApp() {
     document.getElementById('loginView').classList.add('hidden');
     document.getElementById('appView').classList.remove('hidden');
-    document.getElementById('userLabel').innerText = `${user.nama} (${user.nik})`;
-    document.getElementById('roleBadge').innerText = user.role;
-    if (user.role === 'ADMIN') document.getElementById('adminBinPanel').classList.remove('hidden');
-    loadDashboard();
+    document.getElementById('avatarInitial').innerText = currentUser.nama.charAt(0).toUpperCase();
+    document.getElementById('userNameDisplay').innerText = currentUser.nama;
+    document.getElementById('userSubDisplay').innerText = `NIK ${currentUser.nik} • ${currentUser.role}`;
+    if (currentUser.role === 'ADMIN') document.getElementById('adminPanel').classList.remove('hidden');
+
+    renderQueue();
+    startIdleMonitor();
+    refreshDashboard();
+    focusScanner();
   }
 
-  function logout() { localStorage.removeItem('eiger2002_user'); location.reload(); }
+  function focusScanner() {
+    const inp = document.getElementById('skuInput');
+    if (inp && document.getElementById('successModal').classList.contains('hidden')) {
+      inp.focus();
+    }
+  }
 
-  async function tambahScan(camCode = null) {
-    const input = document.getElementById('skuInput');
-    const code = (camCode || input.value).trim().toUpperCase();
+  function toggleKeyboard() {
+    const inp = document.getElementById('skuInput');
+    inp.inputMode = inp.inputMode === 'none' ? 'text' : 'none';
+    inp.focus();
+  }
+
+  // AUTO-LOGOUT 20 MENIT TANPA AKTIVITAS
+  function startIdleMonitor() {
+    ['click', 'touchstart', 'keydown'].forEach(evt => {
+      document.addEventListener(evt, () => {
+        if (idleSecondsLeft > 60) resetIdleTimer();
+      }, { passive: true });
+    });
+
+    clearInterval(idleInterval);
+    idleInterval = setInterval(() => {
+      idleSecondsLeft--;
+      const m = String(Math.floor(idleSecondsLeft / 60)).padStart(2, '0');
+      const s = String(idleSecondsLeft % 60).padStart(2, '0');
+      const badge = document.getElementById('idleTimerBadge');
+      badge.innerText = `Auto-Out ${m}:${s}`;
+
+      if (idleSecondsLeft <= 60 && idleSecondsLeft > 0) {
+        badge.classList.add('timer-warn');
+        document.getElementById('idleModal').classList.remove('hidden');
+        document.getElementById('idleCountdownText').innerText = idleSecondsLeft;
+      } else if (idleSecondsLeft <= 0) {
+        logoutManual(true);
+      }
+    }, 1000);
+  }
+
+  function resetIdleTimer() {
+    idleSecondsLeft = IDLE_LIMIT_SEC;
+    document.getElementById('idleTimerBadge').classList.remove('timer-warn');
+    document.getElementById('idleModal').classList.add('hidden');
+  }
+
+  function logoutManual(isAuto = false) {
+    sessionStorage.removeItem('eiger2002_session');
+    sessionStorage.removeItem('eiger2002_draft');
+    if (isAuto) alert("Sesi otomatis keluar karena 20 menit tidak ada aktivitas.");
+    location.reload();
+  }
+
+  // SCAN & LOOKUP ARTIKEL
+  async function addScan(camCode = null) {
+    resetIdleTimer();
+    const inp = document.getElementById('skuInput');
+    const code = (camCode || inp.value).trim().toUpperCase();
     if (!code) return;
-    input.value = "";
+    inp.value = "";
+    focusScanner();
 
-    const idx = items.length;
-    items.unshift({ artikel: code, namaProduk: 'Mencari di Inventory Bin...', binInfo: '' });
-    renderScans();
+    const tempId = Date.now() + Math.random();
+    queueItems.unshift({ tempId, artikel: code, namaProduk: 'Mencari di Inventory Bin...', meta: '' });
+    saveAndRenderQueue();
 
     try {
-      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'lookupSku', code }) });
-      const info = await res.json();
-      const target = items.find(x => x.artikel === code);
+      const info = await apiCall({ action: 'lookupSku', code });
+      const target = queueItems.find(x => x.tempId === tempId);
       if (target && info.status === 'success') {
         target.namaProduk = info.skuName;
-        target.binInfo = `Sales: ${info.salesArea} | Gudang: ${info.warehouse}`;
-        renderScans();
+        target.meta = `${info.meta} • Sales: ${info.salesArea} | Gudang: ${info.warehouse}`;
+        saveAndRenderQueue();
       }
     } catch (e) {}
   }
 
-  function renderScans() {
-    document.getElementById('scanList').innerHTML = items.map((it, i) => `
+  function cancelQueueItem(tempId) {
+    queueItems = queueItems.filter(x => x.tempId !== tempId);
+    saveAndRenderQueue();
+    focusScanner();
+  }
+
+  function clearAllScans() {
+    if (!confirm("Batalkan semua artikel di antrean ini?")) return;
+    queueItems = [];
+    saveAndRenderQueue();
+    focusScanner();
+  }
+
+  function saveAndRenderQueue() {
+    sessionStorage.setItem('eiger2002_draft', JSON.stringify(queueItems));
+    renderQueue();
+  }
+
+  function renderQueue() {
+    document.getElementById('scanCount').innerText = queueItems.length;
+    document.getElementById('btnClearAll').classList.toggle('hidden', queueItems.length === 0);
+    document.getElementById('scanList').innerHTML = queueItems.map(it => `
       <div class="scan-item">
         <div>
-          <strong>${it.artikel}</strong> — <span style="color:var(--green); font-size:0.8rem;">✔ Hangtag</span>
-          <div style="font-size:0.83rem; margin-top:2px;">${it.namaProduk}</div>
-          <span class="bin-tag">${it.binInfo}</span>
+          <strong style="font-size:0.9rem;">${it.artikel}</strong>
+          <div style="font-size:0.8rem; margin-top:2px;">${it.namaProduk}</div>
+          <div class="scan-meta">${it.meta}</div>
         </div>
-        <button class="btn-red" onclick="items.splice(${i},1); renderScans();">Hapus</button>
+        <button type="button" class="btn-danger-sm" onclick="cancelQueueItem(${it.tempId})">Batal</button>
       </div>
     `).join('');
   }
@@ -219,82 +406,191 @@
     if (el.classList.contains('hidden')) {
       el.classList.remove('hidden');
       scanner = new Html5Qrcode("reader");
-      scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 120 } }, txt => tambahScan(txt));
+      scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 120 } }, txt => addScan(txt));
     } else {
       scanner.stop().then(() => el.classList.add('hidden'));
     }
   }
 
-  async function submitProgress() {
-    if (!items.length) return alert("Scan minimal 1 artikel!");
-    const statusKerja = document.getElementById('statusSelect').value;
-    const catatan = document.getElementById('catatanInput').value;
-    if (statusKerja === 'OVERHANDLE' && !catatan.trim()) return alert("Isi catatan overhandle terlebih dahulu!");
+  // SUBMIT KE GOOGLE SHEETS
+  async function submitMission() {
+    resetIdleTimer();
+    if (!queueItems.length) return alert("Scan minimal 1 hangtag cokelat terlebih dahulu!");
+    const statusKerja = document.getElementById('statusWork').value;
+    const catatan = document.getElementById('overNoteInput').value.trim();
+    if (statusKerja === 'OVERHANDLE' && !catatan) {
+      return alert("Harap isi catatan overhandle untuk shift berikutnya!");
+    }
 
     const btn = document.getElementById('btnSubmit');
-    btn.innerText = "Mengirim..."; btn.disabled = true;
+    const totalSubmitted = queueItems.length;
+    btn.innerText = "Menyimpan ke Spreadsheet...";
+    btn.disabled = true;
+
     try {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        body: JSON.stringify({
-          action: 'submitProgress', tanggal: document.getElementById('tglInput').value,
-          nik: user.nik, nama: user.nama, items, statusKerja, catatan
-        })
+      const res = await apiCall({
+        action: 'submitProgress',
+        nik: currentUser.nik,
+        nama: currentUser.nama,
+        items: queueItems,
+        statusKerja,
+        catatan
       });
-      const data = await res.json();
-      if (data.status === 'success') {
-        alert("Berhasil disimpan ke Google Sheets!");
-        items = []; renderScans(); document.getElementById('catatanInput').value = "";
-        loadDashboard();
+
+      if (res.status === 'success') {
+        queueItems = [];
+        saveAndRenderQueue();
+        document.getElementById('overNoteInput').value = "";
+        document.getElementById('statusWork').value = "SELESAI";
+        document.getElementById('overNoteBox').classList.add('hidden');
+
+        // Tampilkan Animasi Motivasi
+        const quote = MOTIVATIONS[Math.floor(Math.random() * MOTIVATIONS.length)];
+        document.getElementById('motTitle').innerText = `GOOD JOB, ${currentUser.nama.split(' ')[0]}!`;
+        document.getElementById('motBody').innerHTML = `+<strong>${totalSubmitted} artikel</strong> berhasil dicatat pada tanggal terkunci <strong>${res.serverDate}</strong>.<br><br><span style="color:var(--cyan);">${quote}</span>`;
+        document.getElementById('successModal').classList.remove('hidden');
+        if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+
+        refreshDashboard();
       }
+    } catch (e) {
+      alert("Gagal menyimpan ke server. Coba tekan submit lagi.");
     } finally {
-      btn.innerText = "SUBMIT PROGRESS"; btn.disabled = false;
+      btn.innerText = "🚀 SUBMIT PROGRESS";
+      btn.disabled = false;
     }
   }
 
-  async function loadDashboard() {
-    const tanggal = document.getElementById('filterTgl').value;
-    const tbody = document.getElementById('tbodyLog');
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Memuat data...</td></tr>';
-    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'getDashboard', tanggal }) });
-    const data = await res.json();
-    const rows = (data.data || []).filter(r => user.role === 'ADMIN' || String(r.nik) === String(user.nik));
-    tbody.innerHTML = rows.length ? rows.map(r => `
-      <tr>
-        <td>${r.waktu}</td>
-        <td><strong>${r.nama}</strong><br><small>${r.nik}</small></td>
-        <td><strong>${r.artikel}</strong><br><small style="color:var(--muted);">${r.namaProduk}</small></td>
-        <td>${r.hangtag}</td>
-        <td style="color:${r.status === 'OVERHANDLE' ? 'var(--amber)' : 'var(--green)'}; font-weight:bold;">${r.status}</td>
-        <td>${r.catatan}</td>
-      </tr>
-    `).join('') : '<tr><td colspan="6" style="text-align:center;">Belum ada data pada tanggal ini.</td></tr>';
+  function closeSuccessModal() {
+    document.getElementById('successModal').classList.add('hidden');
+    focusScanner();
   }
 
-  // Upload file export_by_bin.xlsx langsung ke Google Sheets (bertahap 2.500 baris per batch)
+  // BATALKAN ARTIKEL YANG SUDAH TERLANJUR DI-SUBMIT
+  async function cancelSubmittedItem(idLog, artikel) {
+    const alasan = prompt(`Batalkan progress untuk artikel ${artikel}?\nMasukkan alasan pembatalan (misal: salah scan / batal display):`);
+    if (alasan === null) return;
+
+    const res = await apiCall({
+      action: 'cancelProgress',
+      idLog,
+      nik: currentUser.nik,
+      nama: currentUser.nama,
+      role: currentUser.role,
+      alasan: alasan.trim() || 'Batal progress'
+    });
+    if (res.status === 'success') {
+      refreshDashboard();
+    } else {
+      alert(res.message);
+    }
+  }
+
+  // AMBIL ALIH OVERHANDLE SHIFT SEBELUMNYA
+  async function takeoverOverhandle(idLog) {
+    if (!confirm("Ambil alih & tandai operan overhandle ini sudah dilanjutkan?")) return;
+    const res = await apiCall({
+      action: 'takeoverOverhandle',
+      idLog,
+      nama: currentUser.nama
+    });
+    if (res.status === 'success') refreshDashboard();
+  }
+
+  async function refreshDashboard() {
+    try {
+      const res = await apiCall({ action: 'getDashboard' });
+      if (res.status === 'success') {
+        dashData = res;
+        lockedDate = res.serverDate;
+        document.getElementById('lockedDateLabel').innerText = lockedDate;
+        renderDashboardViews();
+      }
+    } catch (e) {}
+  }
+
+  function renderDashboardViews() {
+    // 1. Overhandle Aktif
+    const overBox = document.getElementById('overhandleAlertBox');
+    if (dashData.overhandles && dashData.overhandles.length > 0) {
+      overBox.classList.remove('hidden');
+      document.getElementById('overhandleList').innerHTML = dashData.overhandles.slice(0, 3).map(o => `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#091326; padding:8px 10px; border-radius:8px; margin-top:6px; font-size:0.78rem;">
+          <div>
+            <strong>${o.nama}</strong> (${o.tanggal} ${o.waktu})<br>
+            <span style="color:#fde68a;">${o.artikel}: ${o.catatan}</span>
+          </div>
+          <button type="button" class="btn-amber btn-sm" onclick="takeoverOverhandle('${o.id}')">Ambil Alih</button>
+        </div>
+      `).join('');
+    } else {
+      overBox.classList.add('hidden');
+    }
+
+    // 2. Progress Terakhir (Semua Staf Hari Ini)
+    document.getElementById('tabRecent').innerHTML = dashData.recent.length ? dashData.recent.map(r => renderHistoryCard(r)).join('') : '<p style="text-align:center; color:var(--muted); font-size:0.84rem;">Belum ada progress hari ini.</p>';
+
+    // 3. Leaderboard Top Progress
+    document.getElementById('tabLb').innerHTML = dashData.leaderboard.length ? dashData.leaderboard.map((u, idx) => `
+      <div class="lb-row">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <strong style="color:${idx === 0 ? '#fbbf24' : idx === 1 ? '#e2e8f0' : idx === 2 ? '#d97706' : 'var(--cyan)'}; font-size:1rem;">#${idx + 1}</strong>
+          <div>
+            <div style="font-weight:700; font-size:0.86rem;">${u.nama}</div>
+            <div style="font-size:0.72rem; color:var(--muted);">NIK ${u.nik}</div>
+          </div>
+        </div>
+        <span style="background:rgba(16,185,129,0.16); color:var(--green); padding:4px 10px; border-radius:99px; font-weight:800; font-size:0.8rem;">${u.count} Artikel</span>
+      </div>
+    `).join('') : '<p style="text-align:center; color:var(--muted); font-size:0.84rem;">Belum ada skor hari ini.</p>';
+
+    // 4. Milik Saya
+    const mine = dashData.recent.filter(r => r.nik === currentUser.nik);
+    document.getElementById('tabMine').innerHTML = mine.length ? mine.map(r => renderHistoryCard(r)).join('') : '<p style="text-align:center; color:var(--muted); font-size:0.84rem;">Anda belum submit artikel hari ini.</p>';
+  }
+
+  function renderHistoryCard(r) {
+    const isCanceled = r.status === 'DIBATALKAN';
+    const canCancel = !isCanceled && (currentUser.role === 'ADMIN' || r.nik === currentUser.nik);
+    return `
+      <div class="hist-item ${isCanceled ? 'hist-canceled' : ''}">
+        <div style="display:flex; justify-content:space-between; align-items:start; gap:8px;">
+          <div>
+            <strong style="font-size:0.86rem;">${r.artikel}</strong> • <span style="font-size:0.75rem; color:var(--cyan);">${r.nama}</span>
+            <div style="font-size:0.78rem; color:var(--text); margin-top:2px;">${r.namaProduk}</div>
+            <div style="font-size:0.72rem; color:var(--muted); margin-top:3px;">⏰ ${r.waktu} • Status: <strong style="color:${isCanceled ? 'var(--red)' : r.status === 'OVERHANDLE' ? 'var(--amber)' : 'var(--green)'};">${r.status}</strong></div>
+            <div style="font-size:0.72rem; color:var(--muted);">📝 ${r.catatan}</div>
+          </div>
+          ${canCancel ? `<button type="button" class="btn-danger-sm" onclick="cancelSubmittedItem('${r.id}', '${r.artikel}')">Batalkan</button>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function switchTab(tab) {
+    ['recent', 'lb', 'mine'].forEach(t => {
+      document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
+      document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+    });
+  }
+
   function uploadBinExcel() {
-    const file = document.getElementById('binFileInput').files[0];
-    if (!file) return alert("Pilih file export_by_bin (.xlsx / .csv) terlebih dahulu!");
-    const statusEl = document.getElementById('uploadStatus');
+    const file = document.getElementById('binFile').files[0];
+    if (!file) return alert("Pilih file export_by_bin (.xlsx / .csv)!");
+    const info = document.getElementById('uploadInfo');
     const btn = document.getElementById('btnUploadBin');
-    btn.disabled = true; statusEl.innerText = "Membaca file Excel...";
+    btn.disabled = true; info.innerText = "Membaca file Excel...";
 
     const reader = new FileReader();
     reader.onload = async (e) => {
       const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
-      const dataRows = rows.slice(1).filter(r => r.length > 0); // tanpa header
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }).slice(1).filter(r => r.length > 0);
       const CHUNK = 2500;
-
-      for (let i = 0; i < dataRows.length; i += CHUNK) {
-        const chunk = dataRows.slice(i, i + CHUNK);
-        statusEl.innerText = `Mengunggah baris ${i + 1} - ${Math.min(i + CHUNK, dataRows.length)} dari ${dataRows.length}...`;
-        await fetch(API_URL, {
-          method: 'POST',
-          body: JSON.stringify({ action: 'uploadBinBatch', isFirstBatch: i === 0, rows: chunk })
-        });
+      for (let i = 0; i < rows.length; i += CHUNK) {
+        info.innerText = `Sync baris ${i + 1} - ${Math.min(i + CHUNK, rows.length)} dari ${rows.length}...`;
+        await apiCall({ action: 'uploadBinBatch', isFirstBatch: i === 0, rows: rows.slice(i, i + CHUNK) });
       }
-      statusEl.innerText = `Selesai! ${dataRows.length} baris Inventory by Bin berhasil diperbarui.`;
+      info.innerText = `Selesai! ${rows.length} baris bin terupdate.`;
       btn.disabled = false;
     };
     reader.readAsArrayBuffer(file);
