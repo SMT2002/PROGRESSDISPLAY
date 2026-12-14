@@ -9,77 +9,103 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
     :root {
-      --bg: #070f1e; --card: #0f1c36; --card-2: #16284c;
-      --blue: #3b82f6; --cyan: #38bdf8; --green: #10b981;
-      --amber: #f59e0b; --red: #ef4444; --text: #f8fafc; --muted: #94a3b8;
+      --bg: #050c1a;
+      --bg-grad: radial-gradient(circle at top right, #10254d 0%, #050c1a 55%);
+      --card: rgba(15, 29, 58, 0.92);
+      --card-solid: #0f1d3a;
+      --border: rgba(56, 189, 248, 0.22);
+      --blue: #2563eb;
+      --blue-bright: #3b82f6;
+      --cyan: #38bdf8;
+      --white: #ffffff;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 30px; }
-    .app-shell { max-width: 520px; margin: 0 auto; padding: 12px; }
+    body { margin: 0; background: var(--bg); background-image: var(--bg-grad); color: var(--white); min-height: 100vh; padding-bottom: 32px; }
+    .shell { max-width: 500px; margin: 0 auto; padding: 12px; }
     @media (min-width: 860px) {
-      .app-shell { max-width: 1120px; }
-      .desktop-grid { display: grid; grid-template-columns: 460px 1fr; gap: 18px; align-items: start; }
+      .shell { max-width: 1120px; }
+      .grid-main { display: grid; grid-template-columns: 460px 1fr; gap: 18px; align-items: start; }
     }
 
-    /* Top Bar */
-    .topbar { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #0f1c36, #172b52); padding: 12px 14px; border-radius: 14px; border: 1px solid #243b6b; margin-bottom: 12px; position: sticky; top: 8px; z-index: 40; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
-    .user-pill { display: flex; align-items: center; gap: 10px; }
-    .avatar { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, var(--blue), var(--cyan)); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #051124; font-size: 1rem; }
-    .timer-badge { background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--cyan); padding: 4px 9px; border-radius: 99px; font-size: 0.72rem; font-weight: 700; }
-    .timer-warn { background: rgba(239, 68, 68, 0.25); border-color: var(--red); color: #fca5a5; animation: pulse 1s infinite; }
+    /* Glass & Glow Cards */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; margin-bottom: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); backdrop-filter: blur(8px); }
+    .hero-card { background: linear-gradient(135deg, #163266 0%, #0d1d3d 100%); border: 1px solid rgba(56, 189, 248, 0.4); position: relative; overflow: hidden; }
+    .hero-card::after { content: ""; position: absolute; right: -30px; top: -30px; width: 120px; height: 120px; background: radial-gradient(circle, rgba(56,189,248,0.22), transparent 70%); pointer-events: none; }
 
-    /* Cards & Banners */
-    .card { background: var(--card); border: 1px solid #1e3561; border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.28); }
-    .sop-banner { background: linear-gradient(90deg, rgba(245,158,11,0.18), rgba(239,68,68,0.14)); border: 1px solid rgba(245,158,11,0.55); border-radius: 12px; padding: 11px 13px; margin-bottom: 12px; display: flex; gap: 10px; align-items: center; }
-    .over-banner { background: rgba(245,158,11,0.12); border: 1px solid var(--amber); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+    /* Top Sticky Bar */
+    .topbar { display: flex; justify-content: space-between; align-items: center; background: rgba(11, 22, 46, 0.94); border: 1px solid rgba(59, 130, 246, 0.35); padding: 10px 14px; border-radius: 14px; margin-bottom: 12px; position: sticky; top: 8px; z-index: 40; box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+    .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); display: inline-block; margin-right: 6px; }
+    .timer-pill { background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.4); color: var(--cyan); padding: 4px 10px; border-radius: 99px; font-size: 0.72rem; font-weight: 800; cursor: pointer; }
+    .timer-warn { background: rgba(239, 68, 68, 0.25); border-color: var(--red); color: #fecaca; animation: pulse 1s infinite; }
 
-    /* Locked Date Badge */
-    .date-lock { display: flex; justify-content: space-between; align-items: center; background: #091326; border: 1px solid #243b6b; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 0.85rem; }
+    /* Progress Bar */
+    .prog-track { width: 100%; height: 9px; background: #071024; border-radius: 99px; overflow: hidden; margin-top: 8px; border: 1px solid rgba(255,255,255,0.08); }
+    .prog-fill { height: 100%; background: linear-gradient(90deg, var(--blue-bright), var(--cyan), var(--green)); border-radius: 99px; transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
 
-    /* Inputs & Buttons */
-    label { display: block; font-size: 0.78rem; color: var(--muted); margin: 10px 0 5px; font-weight: 600; }
-    input, select, textarea { width: 100%; padding: 12px; border-radius: 11px; border: 1.5px solid #284275; background: #070f1e; color: white; font-size: 0.96rem; }
-    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(56,189,248,0.18); }
-    .scan-box { border-color: var(--blue); background: #050c18; font-weight: 700; letter-spacing: 0.5px; }
+    /* SOP & Overhandle Banners */
+    .sop-box { background: linear-gradient(90deg, rgba(245, 158, 11, 0.2), rgba(239, 68, 68, 0.15)); border: 1px solid rgba(245, 158, 11, 0.6); border-radius: 14px; padding: 11px 13px; margin-bottom: 12px; display: flex; gap: 10px; align-items: center; }
+    .over-box { background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(180, 83, 9, 0.14)); border: 1px solid var(--amber); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
 
-    button { width: 100%; padding: 12px; border: none; border-radius: 11px; font-weight: 700; font-size: 0.92rem; cursor: pointer; transition: 0.15s; }
-    button:active { transform: scale(0.98); }
-    .btn-primary { background: linear-gradient(135deg, #2563eb, #3b82f6); color: white; }
-    .btn-green { background: linear-gradient(135deg, #059669, #10b981); color: #022c22; font-size: 1rem; }
-    .btn-amber { background: var(--amber); color: #451a03; }
-    .btn-ghost { background: #16284c; color: var(--cyan); border: 1px solid #284275; }
-    .btn-sm { width: auto; padding: 6px 10px; font-size: 0.75rem; border-radius: 8px; }
-    .btn-danger-sm { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); width: auto; padding: 6px 10px; font-size: 0.75rem; border-radius: 8px; }
+    /* Locked Date */
+    .lock-bar { display: flex; justify-content: space-between; align-items: center; background: #071022; border: 1px solid rgba(56, 189, 248, 0.28); padding: 9px 12px; border-radius: 11px; font-size: 0.8rem; margin-bottom: 10px; }
 
-    /* Scanned Item Card */
-    .scan-item { background: #091326; border: 1px solid #223966; border-left: 4px solid var(--green); border-radius: 11px; padding: 10px 12px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .scan-meta { font-size: 0.75rem; color: var(--cyan); margin-top: 2px; }
+    /* Form Controls */
+    label { display: block; font-size: 0.76rem; color: var(--muted); margin: 10px 0 5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+    input, select, textarea { width: 100%; padding: 12px; border-radius: 12px; border: 1.5px solid #233d70; background: #071022; color: var(--white); font-size: 0.95rem; transition: 0.2s; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+    .scanner-input { border-color: var(--blue-bright); background: #040914; font-weight: 800; letter-spacing: 0.6px; }
+
+    /* Buttons */
+    button { width: 100%; padding: 12px; border: none; border-radius: 12px; font-weight: 800; font-size: 0.92rem; cursor: pointer; transition: transform 0.12s, box-shadow 0.2s; }
+    button:active { transform: scale(0.97); }
+    .btn-blue { background: linear-gradient(135deg, #2563eb, #38bdf8); color: #041024; box-shadow: 0 4px 15px rgba(56, 189, 248, 0.3); }
+    .btn-green { background: linear-gradient(135deg, #059669, #10b981); color: #022c22; font-size: 0.98rem; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.32); }
+    .btn-amber { background: linear-gradient(135deg, #d97706, #fbbf24); color: #271002; }
+    .btn-ghost { background: rgba(30, 58, 110, 0.55); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.3); }
+    .btn-sm { width: auto; padding: 6px 11px; font-size: 0.74rem; border-radius: 9px; }
+    .btn-cancel { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); width: auto; padding: 6px 10px; font-size: 0.73rem; border-radius: 9px; }
+
+    /* Queue Items */
+    .q-item { background: #081226; border: 1px solid #1f396b; border-left: 4px solid var(--green); border-radius: 12px; padding: 10px 12px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; animation: slideIn 0.2s ease; }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 
     /* Tabs */
-    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #091326; padding: 5px; border-radius: 12px; margin-bottom: 12px; }
-    .tab-btn { padding: 8px 4px; font-size: 0.78rem; background: transparent; color: var(--muted); border-radius: 9px; }
-    .tab-btn.active { background: var(--blue); color: white; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #071022; padding: 5px; border-radius: 13px; margin-bottom: 12px; border: 1px solid #1b315c; }
+    .tab-btn { padding: 9px 4px; font-size: 0.77rem; background: transparent; color: var(--muted); border-radius: 10px; }
+    .tab-btn.active { background: linear-gradient(135deg, #2563eb, #3b82f6); color: white; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.4); }
 
-    /* Leaderboard & History */
-    .lb-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #091326; border-radius: 10px; margin-bottom: 7px; border: 1px solid #1c3159; }
-    .hist-item { background: #091326; border: 1px solid #1c3159; border-radius: 11px; padding: 11px; margin-bottom: 8px; }
-    .hist-canceled { opacity: 0.58; border-left: 4px solid var(--red); }
+    /* Podium & Leaderboard */
+    .podium { display: grid; grid-template-columns: 1fr 1.12fr 1fr; gap: 8px; align-items: end; margin: 10px 0 14px; text-align: center; }
+    .pod-box { background: #081226; border: 1px solid #223d73; border-radius: 13px; padding: 10px 6px; }
+    .pod-1 { background: linear-gradient(180deg, rgba(251, 191, 36, 0.22), #081226); border-color: #fbbf24; box-shadow: 0 0 18px rgba(251, 191, 36, 0.18); }
+    .pod-2 { border-color: #cbd5e1; }
+    .pod-3 { border-color: #d97706; }
+
+    /* History Card */
+    .h-card { background: #081226; border: 1px solid #1d3563; border-radius: 12px; padding: 11px; margin-bottom: 8px; }
+    .h-canceled { opacity: 0.55; border-left: 4px solid var(--red); }
 
     /* Modals */
-    .modal-bg { position: fixed; inset: 0; background: rgba(3,8,18,0.85); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 99; }
-    .modal-card { background: var(--card); border: 1px solid #33538f; border-radius: 18px; padding: 22px; max-width: 390px; width: 100%; text-align: center; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(3, 7, 18, 0.86); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 99; backdrop-filter: blur(4px); }
+    .modal-card { background: var(--card-solid); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 20px; padding: 24px; max-width: 390px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.7); }
     .hidden { display: none !important; }
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
   </style>
 </head>
 <body>
 
-<div class="app-shell">
-  <!-- VIEW 1: LOGIN FORM -->
-  <form id="loginView" class="card" style="max-width:410px; margin: 45px auto;" onsubmit="event.preventDefault(); handleLogin();">
-    <div style="text-align:center; margin-bottom:14px;">
-      <div style="display:inline-block; background:rgba(59,130,246,0.16); color:var(--cyan); padding:5px 12px; border-radius:99px; font-size:0.75rem; font-weight:700;">EIGER SUMATERA 2002</div>
-      <h2 style="margin:8px 0 4px;">DISPLAY & HANGTAG MISSION</h2>
+<div class="shell">
+  <!-- LOGIN VIEW -->
+  <form id="loginView" class="card" style="max-width:410px; margin: 42px auto;" onsubmit="event.preventDefault(); handleLogin();">
+    <div style="text-align:center; margin-bottom:16px;">
+      <div style="display:inline-flex; align-items:center; gap:6px; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.35); color:var(--cyan); padding:5px 12px; border-radius:99px; font-size:0.74rem; font-weight:800;">
+        🏔️ EIGER SUMATERA 2002
+      </div>
+      <h2 style="margin:10px 0 4px; font-size:1.35rem; letter-spacing:0.3px;">DISPLAY &amp; HANGTAG MISSION</h2>
       <p style="margin:0; font-size:0.82rem; color:var(--muted);">Login dengan NIK Anda sebelum memulai progress</p>
     </div>
 
@@ -89,78 +115,94 @@
     <label for="passInput">Password</label>
     <input type="password" id="passInput" placeholder="Masukkan password" autocomplete="current-password" required>
 
-    <button type="submit" class="btn-primary" id="btnLogin" style="margin-top:16px;">MULAI SHIFT</button>
-    <p id="loginErr" style="color:var(--red); text-align:center; font-size:0.82rem; margin:10px 0 0;"></p>
+    <button type="submit" class="btn-blue" id="btnLogin" style="margin-top:16px;">🚀 MULAI SHIFT</button>
+    <p id="loginErr" style="color:#fca5a5; text-align:center; font-size:0.82rem; margin:10px 0 0;"></p>
   </form>
 
-  <!-- VIEW 2: MAIN APP -->
+  <!-- MAIN APP VIEW -->
   <div id="appView" class="hidden">
-    <!-- TOPBAR -->
+    <!-- TOP BAR -->
     <div class="topbar">
-      <div class="user-pill">
-        <div class="avatar" id="avatarInitial">R</div>
-        <div>
-          <div style="font-weight:800; font-size:0.9rem;" id="userNameDisplay">REZA</div>
-          <div style="font-size:0.72rem; color:var(--muted);" id="userSubDisplay">NIK 240682 • STAFF</div>
+      <div style="font-size:0.8rem; font-weight:800; display:flex; align-items:center;">
+        <span class="brand-dot"></span> EIGER 2002 LIVE
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span id="idleBadge" class="timer-pill" title="Otomatis logout jika 20 menit tidak aktif">Auto-Out 20:00</span>
+        <button type="button" class="btn-cancel" onclick="logoutManual(false)">Keluar</button>
+      </div>
+    </div>
+
+    <!-- HERO PROFILE & MISSION PROGRESS CARD -->
+    <div class="card hero-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div style="display:flex; align-items:center; gap:11px;">
+          <div id="avatarBox" style="width:44px; height:44px; border-radius:13px; background:linear-gradient(135deg,#38bdf8,#2563eb); color:#041024; font-weight:900; font-size:1.2rem; display:flex; align-items:center; justify-content:center;">R</div>
+          <div>
+            <div style="font-weight:900; font-size:1rem;" id="heroName">REZA</div>
+            <div style="font-size:0.75rem; color:var(--cyan);" id="heroSub">NIK 240682 • STAFF</div>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <span id="rankBadge" style="background:rgba(16,185,129,0.2); border:1px solid rgba(16,185,129,0.5); color:#6ee7b7; padding:4px 10px; border-radius:99px; font-size:0.72rem; font-weight:800;">⚡ DISPLAY RANGER</span>
+          <div style="font-size:0.74rem; color:var(--muted); margin-top:4px;"><strong style="color:white;" id="myScoreCount">0</strong> / 30 Target Shift</div>
         </div>
       </div>
-      <div style="display:flex; align-items:center; gap:7px;">
-        <span id="idleTimerBadge" class="timer-badge">Auto-Out 20:00</span>
-        <button type="button" class="btn-danger-sm" onclick="logoutManual()">Keluar</button>
+      <div class="prog-track">
+        <div class="prog-fill" id="myProgBar" style="width: 0%;"></div>
       </div>
     </div>
 
     <!-- ADMIN PANEL: UPLOAD INVENTORY BY BIN -->
     <div id="adminPanel" class="card hidden" style="border-color:var(--amber);">
-      <div style="font-weight:800; color:var(--amber); font-size:0.9rem; margin-bottom:6px;">⚙️ Update Inventory by Bin (Admin)</div>
+      <div style="font-weight:800; color:var(--amber); font-size:0.86rem; margin-bottom:6px;">⚙️ Sync Database Inventory by Bin (Admin)</div>
       <div style="display:flex; gap:8px;">
         <input type="file" id="binFile" accept=".xlsx,.xls,.csv" style="padding:8px; font-size:0.8rem;">
-        <button type="button" class="btn-amber btn-sm" id="btnUploadBin" onclick="uploadBinExcel()">Sync Bin</button>
+        <button type="button" class="btn-amber btn-sm" id="btnUploadBin" onclick="uploadBinExcel()">Sync Excel</button>
       </div>
       <small id="uploadInfo" style="color:var(--cyan); display:block; margin-top:6px;"></small>
     </div>
 
-    <!-- OPERAN OVERHANDLE DARI SHIFT SEBELUMNYA -->
-    <div id="overhandleAlertBox" class="over-banner hidden">
-      <div style="font-weight:800; color:var(--amber); font-size:0.84rem; margin-bottom:6px;">⚠️ OPERAN OVERHANDLE SHIFT SEBELUMNYA</div>
+    <!-- OPERAN OVERHANDLE SHIFT SEBELUMNYA -->
+    <div id="overhandleBanner" class="over-box hidden">
+      <div style="font-weight:800; color:#fcd34d; font-size:0.82rem; margin-bottom:6px;">⚠️ OPERAN OVERHANDLE SHIFT SEBELUMNYA</div>
       <div id="overhandleList"></div>
     </div>
 
-    <div class="desktop-grid">
-      <!-- KOLOM KIRI: MISSION SCANNER -->
+    <div class="grid-main">
+      <!-- LEFT COLUMN: SCANNER MISSION -->
       <div>
         <!-- REMINDER TAG ORANGE & STEAMER -->
-        <div class="sop-banner">
-          <div style="font-size:1.5rem;">🔥🏷️</div>
-          <div style="font-size:0.8rem; line-height:1.35;">
-            <strong style="color:#fcd34d;">WAJIB CEK SEBELUM SCAN:</strong><br>
-            Pastikan <strong>Tag Orange sudah terpasang</strong> &amp; produk <strong>sudah di-Steamer</strong>, lalu tembak barcode <strong>Hangtag Cokelat</strong>.
+        <div class="sop-box">
+          <div style="font-size:1.55rem;">🔥🏷️</div>
+          <div style="font-size:0.79rem; line-height:1.38;">
+            <strong style="color:#fcd34d;">REMINDER WAJIB SEBELUM SCAN:</strong><br>
+            Pastikan <strong>Tag Orange sudah terpasang</strong> &amp; produk <strong>sudah di-Steamer</strong>, baru tembak laser barcode <strong>Hangtag Cokelat</strong>!
           </div>
         </div>
 
         <div class="card">
-          <!-- TANGGAL TERKUNCI -->
-          <div class="date-lock">
+          <!-- LOCKED SERVER DATE -->
+          <div class="lock-bar">
             <span style="color:var(--muted);">🔒 Tanggal Progress (Terkunci):</span>
-            <strong style="color:var(--cyan);" id="lockedDateLabel">-</strong>
+            <strong style="color:var(--cyan);" id="lockedDateText">-</strong>
           </div>
 
-          <label for="skuInput">Scan Hangtag Cokelat (Auto-Focus Honeywell)</label>
+          <label for="skuInput">Scan Hangtag Cokelat (Honeywell Auto-Focus)</label>
           <div style="display:flex; gap:8px;">
-            <input type="text" id="skuInput" class="scan-box" inputmode="none" placeholder="Tembak laser / ketik SKU..." onkeydown="if(event.key==='Enter'){event.preventDefault(); addScan();}">
-            <button type="button" class="btn-ghost btn-sm" onclick="toggleKeyboard()" title="Buka Keyboard Manual">⌨️</button>
-            <button type="button" class="btn-primary btn-sm" onclick="addScan()">+ Add</button>
+            <input type="text" id="skuInput" class="scanner-input" inputmode="none" placeholder="Tembak laser / ketik SKU..." onkeydown="if(event.key==='Enter'){event.preventDefault(); addScan();}">
+            <button type="button" class="btn-ghost btn-sm" onclick="toggleKeyboard()" title="Keyboard Manual">⌨️</button>
+            <button type="button" class="btn-blue btn-sm" onclick="addScan()">+ Add</button>
           </div>
 
-          <button type="button" class="btn-ghost" style="margin-top:9px; padding:9px; font-size:0.82rem;" onclick="toggleCam()">📷 Gunakan Kamera HP</button>
-          <div id="reader" class="hidden" style="margin-top:8px; border-radius:10px; overflow:hidden;"></div>
+          <button type="button" class="btn-ghost" style="margin-top:9px; padding:9px; font-size:0.8rem;" onclick="toggleCam()">📷 Scan Pakai Kamera HP</button>
+          <div id="reader" class="hidden" style="margin-top:8px; border-radius:11px; overflow:hidden;"></div>
 
-          <!-- DAFTAR SCAN SEMENTARA + TOMBOL BATAL -->
+          <!-- QUEUE + CANCEL BEFORE SUBMIT -->
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
-            <span style="font-size:0.82rem; font-weight:700;">Antrean Artikel (<span id="scanCount">0</span>)</span>
-            <button type="button" id="btnClearAll" class="btn-danger-sm hidden" onclick="clearAllScans()">Batalkan Semua</button>
+            <span style="font-size:0.8rem; font-weight:800;">Antrean Scan (<span id="queueCount">0</span> Artikel)</span>
+            <button type="button" id="btnCancelAll" class="btn-cancel hidden" onclick="clearAllQueue()">Batalkan Semua</button>
           </div>
-          <div id="scanList" style="max-height:270px; overflow-y:auto;"></div>
+          <div id="queueList" style="max-height:260px; overflow-y:auto;"></div>
 
           <label>Status Akhir Pekerjaan</label>
           <select id="statusWork" onchange="document.getElementById('overNoteBox').classList.toggle('hidden', this.value !== 'OVERHANDLE')">
@@ -169,15 +211,15 @@
           </select>
 
           <div id="overNoteBox" class="hidden">
-            <label>Catatan Overhandle untuk Shift Berikutnya (Wajib)</label>
-            <textarea id="overNoteInput" rows="2" placeholder="Misal: Sisa 6 pcs jaket di rak steamer belum dipasang tag orange..."></textarea>
+            <label>Catatan Overhandle Shift Berikutnya (Wajib)</label>
+            <textarea id="overNoteInput" rows="2" placeholder="Contoh: Sisa 5 pcs jaket di area steamer belum dipasang tag orange..."></textarea>
           </div>
 
           <button type="button" class="btn-green" id="btnSubmit" style="margin-top:14px;" onclick="submitMission()">🚀 SUBMIT PROGRESS</button>
         </div>
       </div>
 
-      <!-- KOLOM KANAN: RIWAYAT, PEMBATALAN & LEADERBOARD -->
+      <!-- RIGHT COLUMN: FEED, LEADERBOARD & MY LOGS -->
       <div class="card">
         <div class="tabs">
           <button type="button" class="tab-btn active" id="tabBtnRecent" onclick="switchTab('recent')">🕒 Progress Terakhir</button>
@@ -193,22 +235,22 @@
   </div>
 </div>
 
-<!-- MODAL MOTIVASI SUKSES -->
+<!-- MOTIVATION CELEBRATION MODAL -->
 <div id="successModal" class="modal-bg hidden">
   <div class="modal-card">
-    <div style="font-size:3rem;">🎉</div>
+    <div style="font-size:3.2rem;">🏆</div>
     <h2 style="margin:8px 0 4px; color:var(--green);" id="motTitle">GOOD JOB!</h2>
-    <p style="font-size:0.9rem; color:var(--text); margin:6px 0 16px;" id="motBody"></p>
-    <button type="button" class="btn-primary" onclick="closeSuccessModal()">Lanjut Scan Berikutnya</button>
+    <p style="font-size:0.88rem; line-height:1.45; margin:6px 0 18px;" id="motBody"></p>
+    <button type="button" class="btn-blue" onclick="closeSuccessModal()">⚡ Lanjut Misi Berikutnya</button>
   </div>
 </div>
 
-<!-- MODAL PERINGATAN AUTO-LOGOUT 60 DETIK -->
+<!-- AUTO-LOGOUT 60s WARNING MODAL -->
 <div id="idleModal" class="modal-bg hidden">
   <div class="modal-card" style="border-color:var(--red);">
-    <div style="font-size:2.4rem;">⏳</div>
+    <div style="font-size:2.5rem;">⏳</div>
     <h3 style="margin:8px 0 4px; color:#fca5a5;">Sesi Hampir Berakhir!</h3>
-    <p style="font-size:0.85rem; color:var(--muted);">Tidak ada aktivitas selama 19 menit. Akun akan otomatis keluar dalam <strong id="idleCountdownText" style="color:white;">60</strong> detik agar tidak dipakai PIC lain.</p>
+    <p style="font-size:0.84rem; color:var(--muted);">Tidak ada aktivitas selama 19 menit. Akun akan otomatis keluar dalam <strong id="idleSecText" style="color:white;">60</strong> detik agar tidak dipakai PIC lain.</p>
     <button type="button" class="btn-green" onclick="resetIdleTimer()">Saya Masih Aktif (Lanjutkan)</button>
   </div>
 </div>
@@ -217,26 +259,26 @@
   // TEMPEL URL WEB APP APPS SCRIPT ANDA (akhiran /exec) DI SINI
   const API_URL = "https://script.google.com/macros/s/AKfycbyEgDCrSNfsQAODIjW-hVxaYMvyu5wuaMS-PrjXMnhbmpM9dGuwmQWF5UazvdLIx4Bx/exec";
 
-  const IDLE_LIMIT_SEC = 20 * 60; // 20 menit
-  let idleSecondsLeft = IDLE_LIMIT_SEC;
-  let idleInterval = null;
+  const IDLE_LIMIT = 20 * 60; // 20 menit
+  let idleLeft = IDLE_LIMIT;
+  let idleTimer = null;
 
-  let currentUser = JSON.parse(sessionStorage.getItem('eiger2002_session') || 'null');
+  let currentUser = JSON.parse(sessionStorage.getItem('eiger2002_user') || 'null');
   let lockedDate = "";
-  let queueItems = JSON.parse(sessionStorage.getItem('eiger2002_draft') || '[]');
-  let dashData = { recent: [], overhandles: [], leaderboard: [] };
+  let queue = JSON.parse(sessionStorage.getItem('eiger2002_queue') || '[]');
+  let dash = { recent: [], overhandles: [], leaderboard: [] };
   let scanner = null;
 
-  const MOTIVATIONS = [
-    "Mantap! Rak display makin rapi dan harga 100% akurat!",
-    "Kerja cepat & teliti! Terima kasih sudah menjaga standar EIGER Sumatera 2002!",
-    "Luar biasa! Satu misi selesai tanpa celah salah harga!",
-    "Keren! Tim kasir dan pelanggan pasti terbantu dengan tag yang akurat!"
+  const QUOTES = [
+    "Luar biasa! Rak display makin rapi dan harga 100% akurat!",
+    "Kerja cepat & teliti! Standar Flagship Store Sumatera tetap terjaga!",
+    "Mantap! Satu misi tuntas tanpa celah salah tag harga!",
+    "Keren! Tim kasir & pelanggan terbantu berkat ketelitianmu!"
   ];
 
-  if (currentUser) startApp();
+  if (currentUser) bootApp();
 
-  async function apiCall(payload) {
+  async function callApi(payload) {
     const res = await fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -252,7 +294,7 @@
     const btn = document.getElementById('btnLogin');
 
     if (!API_URL || API_URL.includes("PASTE_URL_WEB_APP")) {
-      errEl.innerText = "API_URL belum diisi dengan URL Web App (/exec) dari Apps Script.";
+      errEl.innerText = "API_URL belum diisi dengan link Web App (/exec) dari Google Apps Script.";
       return;
     }
 
@@ -261,42 +303,40 @@
     btn.disabled = true;
 
     try {
-      const res = await apiCall({ action: 'login', nik, password });
+      const res = await callApi({ action: 'login', nik, password });
       if (res.status === 'success') {
         currentUser = res.user;
         lockedDate = res.serverDate;
-        sessionStorage.setItem('eiger2002_session', JSON.stringify(currentUser));
-        startApp();
+        sessionStorage.setItem('eiger2002_user', JSON.stringify(currentUser));
+        bootApp();
       } else {
         errEl.innerText = res.message;
       }
     } catch (e) {
       errEl.innerText = "Gagal terhubung ke server Spreadsheet. Cek izin deployment Apps Script.";
     } finally {
-      btn.innerText = "MULAI SHIFT";
+      btn.innerText = "🚀 MULAI SHIFT";
       btn.disabled = false;
     }
   }
 
-  function startApp() {
+  function bootApp() {
     document.getElementById('loginView').classList.add('hidden');
     document.getElementById('appView').classList.remove('hidden');
-    document.getElementById('avatarInitial').innerText = currentUser.nama.charAt(0).toUpperCase();
-    document.getElementById('userNameDisplay').innerText = currentUser.nama;
-    document.getElementById('userSubDisplay').innerText = `NIK ${currentUser.nik} • ${currentUser.role}`;
+    document.getElementById('avatarBox').innerText = currentUser.nama.charAt(0).toUpperCase();
+    document.getElementById('heroName').innerText = currentUser.nama;
+    document.getElementById('heroSub').innerText = `NIK ${currentUser.nik} • ${currentUser.role}`;
     if (currentUser.role === 'ADMIN') document.getElementById('adminPanel').classList.remove('hidden');
 
     renderQueue();
-    startIdleMonitor();
+    startIdleGuard();
     refreshDashboard();
     focusScanner();
   }
 
   function focusScanner() {
     const inp = document.getElementById('skuInput');
-    if (inp && document.getElementById('successModal').classList.contains('hidden')) {
-      inp.focus();
-    }
+    if (inp && document.getElementById('successModal').classList.contains('hidden')) inp.focus();
   }
 
   function toggleKeyboard() {
@@ -305,46 +345,42 @@
     inp.focus();
   }
 
-  // AUTO-LOGOUT 20 MENIT TANPA AKTIVITAS
-  function startIdleMonitor() {
-    ['click', 'touchstart', 'keydown'].forEach(evt => {
-      document.addEventListener(evt, () => {
-        if (idleSecondsLeft > 60) resetIdleTimer();
-      }, { passive: true });
+  // AUTO-LOGOUT 20 MENIT
+  function startIdleGuard() {
+    ['click', 'touchstart', 'keydown'].forEach(ev => {
+      document.addEventListener(ev, () => { if (idleLeft > 60) resetIdleTimer(); }, { passive: true });
     });
-
-    clearInterval(idleInterval);
-    idleInterval = setInterval(() => {
-      idleSecondsLeft--;
-      const m = String(Math.floor(idleSecondsLeft / 60)).padStart(2, '0');
-      const s = String(idleSecondsLeft % 60).padStart(2, '0');
-      const badge = document.getElementById('idleTimerBadge');
+    clearInterval(idleTimer);
+    idleTimer = setInterval(() => {
+      idleLeft--;
+      const m = String(Math.floor(idleLeft / 60)).padStart(2, '0');
+      const s = String(idleLeft % 60).padStart(2, '0');
+      const badge = document.getElementById('idleBadge');
       badge.innerText = `Auto-Out ${m}:${s}`;
-
-      if (idleSecondsLeft <= 60 && idleSecondsLeft > 0) {
+      if (idleLeft <= 60 && idleLeft > 0) {
         badge.classList.add('timer-warn');
         document.getElementById('idleModal').classList.remove('hidden');
-        document.getElementById('idleCountdownText').innerText = idleSecondsLeft;
-      } else if (idleSecondsLeft <= 0) {
+        document.getElementById('idleSecText').innerText = idleLeft;
+      } else if (idleLeft <= 0) {
         logoutManual(true);
       }
     }, 1000);
   }
 
   function resetIdleTimer() {
-    idleSecondsLeft = IDLE_LIMIT_SEC;
-    document.getElementById('idleTimerBadge').classList.remove('timer-warn');
+    idleLeft = IDLE_LIMIT;
+    document.getElementById('idleBadge').classList.remove('timer-warn');
     document.getElementById('idleModal').classList.add('hidden');
   }
 
-  function logoutManual(isAuto = false) {
-    sessionStorage.removeItem('eiger2002_session');
-    sessionStorage.removeItem('eiger2002_draft');
+  function logoutManual(isAuto) {
+    sessionStorage.removeItem('eiger2002_user');
+    sessionStorage.removeItem('eiger2002_queue');
     if (isAuto) alert("Sesi otomatis keluar karena 20 menit tidak ada aktivitas.");
     location.reload();
   }
 
-  // SCAN & LOOKUP ARTIKEL
+  // SCAN & LOOKUP
   async function addScan(camCode = null) {
     resetIdleTimer();
     const inp = document.getElementById('skuInput');
@@ -354,49 +390,49 @@
     focusScanner();
 
     const tempId = Date.now() + Math.random();
-    queueItems.unshift({ tempId, artikel: code, namaProduk: 'Mencari di Inventory Bin...', meta: '' });
-    saveAndRenderQueue();
+    queue.unshift({ tempId, artikel: code, namaProduk: 'Mencari di Inventory Bin...', meta: '' });
+    syncQueueStorage();
 
     try {
-      const info = await apiCall({ action: 'lookupSku', code });
-      const target = queueItems.find(x => x.tempId === tempId);
+      const info = await callApi({ action: 'lookupSku', code });
+      const target = queue.find(x => x.tempId === tempId);
       if (target && info.status === 'success') {
         target.namaProduk = info.skuName;
         target.meta = `${info.meta} • Sales: ${info.salesArea} | Gudang: ${info.warehouse}`;
-        saveAndRenderQueue();
+        syncQueueStorage();
       }
     } catch (e) {}
   }
 
   function cancelQueueItem(tempId) {
-    queueItems = queueItems.filter(x => x.tempId !== tempId);
-    saveAndRenderQueue();
+    queue = queue.filter(x => x.tempId !== tempId);
+    syncQueueStorage();
     focusScanner();
   }
 
-  function clearAllScans() {
-    if (!confirm("Batalkan semua artikel di antrean ini?")) return;
-    queueItems = [];
-    saveAndRenderQueue();
+  function clearAllQueue() {
+    if (!confirm("Batalkan seluruh artikel di antrean ini?")) return;
+    queue = [];
+    syncQueueStorage();
     focusScanner();
   }
 
-  function saveAndRenderQueue() {
-    sessionStorage.setItem('eiger2002_draft', JSON.stringify(queueItems));
+  function syncQueueStorage() {
+    sessionStorage.setItem('eiger2002_queue', JSON.stringify(queue));
     renderQueue();
   }
 
   function renderQueue() {
-    document.getElementById('scanCount').innerText = queueItems.length;
-    document.getElementById('btnClearAll').classList.toggle('hidden', queueItems.length === 0);
-    document.getElementById('scanList').innerHTML = queueItems.map(it => `
-      <div class="scan-item">
+    document.getElementById('queueCount').innerText = queue.length;
+    document.getElementById('btnCancelAll').classList.toggle('hidden', queue.length === 0);
+    document.getElementById('queueList').innerHTML = queue.map(it => `
+      <div class="q-item">
         <div>
-          <strong style="font-size:0.9rem;">${it.artikel}</strong>
-          <div style="font-size:0.8rem; margin-top:2px;">${it.namaProduk}</div>
-          <div class="scan-meta">${it.meta}</div>
+          <strong style="font-size:0.9rem; color:white;">${it.artikel}</strong>
+          <div style="font-size:0.8rem; color:#e2e8f0; margin-top:2px;">${it.namaProduk}</div>
+          <div style="font-size:0.72rem; color:var(--cyan); margin-top:2px;">${it.meta}</div>
         </div>
-        <button type="button" class="btn-danger-sm" onclick="cancelQueueItem(${it.tempId})">Batal</button>
+        <button type="button" class="btn-cancel" onclick="cancelQueueItem(${it.tempId})">Batal</button>
       </div>
     `).join('');
   }
@@ -412,10 +448,10 @@
     }
   }
 
-  // SUBMIT KE GOOGLE SHEETS
+  // SUBMIT PROGRESS
   async function submitMission() {
     resetIdleTimer();
-    if (!queueItems.length) return alert("Scan minimal 1 hangtag cokelat terlebih dahulu!");
+    if (!queue.length) return alert("Scan minimal 1 hangtag cokelat terlebih dahulu!");
     const statusKerja = document.getElementById('statusWork').value;
     const catatan = document.getElementById('overNoteInput').value.trim();
     if (statusKerja === 'OVERHANDLE' && !catatan) {
@@ -423,38 +459,37 @@
     }
 
     const btn = document.getElementById('btnSubmit');
-    const totalSubmitted = queueItems.length;
+    const submittedCount = queue.length;
     btn.innerText = "Menyimpan ke Spreadsheet...";
     btn.disabled = true;
 
     try {
-      const res = await apiCall({
+      const res = await callApi({
         action: 'submitProgress',
         nik: currentUser.nik,
         nama: currentUser.nama,
-        items: queueItems,
+        items: queue,
         statusKerja,
         catatan
       });
 
       if (res.status === 'success') {
-        queueItems = [];
-        saveAndRenderQueue();
+        queue = [];
+        syncQueueStorage();
         document.getElementById('overNoteInput').value = "";
         document.getElementById('statusWork').value = "SELESAI";
         document.getElementById('overNoteBox').classList.add('hidden');
 
-        // Tampilkan Animasi Motivasi
-        const quote = MOTIVATIONS[Math.floor(Math.random() * MOTIVATIONS.length)];
+        const quote = QUOTES[Math.floor(Math.random() * QUOTES.length)];
         document.getElementById('motTitle').innerText = `GOOD JOB, ${currentUser.nama.split(' ')[0]}!`;
-        document.getElementById('motBody').innerHTML = `+<strong>${totalSubmitted} artikel</strong> berhasil dicatat pada tanggal terkunci <strong>${res.serverDate}</strong>.<br><br><span style="color:var(--cyan);">${quote}</span>`;
+        document.getElementById('motBody').innerHTML = `+<strong>${submittedCount} artikel</strong> tercatat pada tanggal terkunci <strong>${res.serverDate}</strong>.<br><br><span style="color:var(--cyan);">${quote}</span>`;
         document.getElementById('successModal').classList.remove('hidden');
-        if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+        if (typeof confetti === 'function') confetti({ particleCount: 75, spread: 65, origin: { y: 0.6 } });
 
         refreshDashboard();
       }
     } catch (e) {
-      alert("Gagal menyimpan ke server. Coba tekan submit lagi.");
+      alert("Gagal menyimpan data ke server. Coba tekan submit lagi.");
     } finally {
       btn.innerText = "🚀 SUBMIT PROGRESS";
       btn.disabled = false;
@@ -466,12 +501,12 @@
     focusScanner();
   }
 
-  // BATALKAN ARTIKEL YANG SUDAH TERLANJUR DI-SUBMIT
-  async function cancelSubmittedItem(idLog, artikel) {
-    const alasan = prompt(`Batalkan progress untuk artikel ${artikel}?\nMasukkan alasan pembatalan (misal: salah scan / batal display):`);
+  // BATALKAN ARTIKEL YANG SUDAH DI-SUBMIT
+  async function cancelSubmitted(idLog, artikel) {
+    const alasan = prompt(`Batalkan progress artikel ${artikel}?\nMasukkan alasan pembatalan (contoh: salah scan / batal display):`);
     if (alasan === null) return;
 
-    const res = await apiCall({
+    const res = await callApi({
       action: 'cancelProgress',
       idLog,
       nik: currentUser.nik,
@@ -479,45 +514,48 @@
       role: currentUser.role,
       alasan: alasan.trim() || 'Batal progress'
     });
-    if (res.status === 'success') {
-      refreshDashboard();
-    } else {
-      alert(res.message);
-    }
+    if (res.status === 'success') refreshDashboard();
+    else alert(res.message);
   }
 
-  // AMBIL ALIH OVERHANDLE SHIFT SEBELUMNYA
+  // AMBIL ALIH OVERHANDLE
   async function takeoverOverhandle(idLog) {
-    if (!confirm("Ambil alih & tandai operan overhandle ini sudah dilanjutkan?")) return;
-    const res = await apiCall({
-      action: 'takeoverOverhandle',
-      idLog,
-      nama: currentUser.nama
-    });
+    if (!confirm("Ambil alih & selesaikan operan overhandle dari shift sebelumnya?")) return;
+    const res = await callApi({ action: 'takeoverOverhandle', idLog, nama: currentUser.nama });
     if (res.status === 'success') refreshDashboard();
   }
 
   async function refreshDashboard() {
     try {
-      const res = await apiCall({ action: 'getDashboard' });
+      const res = await callApi({ action: 'getDashboard' });
       if (res.status === 'success') {
-        dashData = res;
+        dash = res;
         lockedDate = res.serverDate;
-        document.getElementById('lockedDateLabel').innerText = lockedDate;
-        renderDashboardViews();
+        document.getElementById('lockedDateText').innerText = lockedDate;
+        renderDashboard();
       }
     } catch (e) {}
   }
 
-  function renderDashboardViews() {
-    // 1. Overhandle Aktif
-    const overBox = document.getElementById('overhandleAlertBox');
-    if (dashData.overhandles && dashData.overhandles.length > 0) {
+  function renderDashboard() {
+    // Update Hero Score & Rank
+    const myEntry = (dash.leaderboard || []).find(u => u.nik === currentUser.nik);
+    const myScore = myEntry ? myEntry.count : 0;
+    document.getElementById('myScoreCount').innerText = myScore;
+    document.getElementById('myProgBar').style.width = Math.min(100, Math.round((myScore / 30) * 100)) + "%";
+    const rankEl = document.getElementById('rankBadge');
+    if (myScore >= 30) rankEl.innerText = "👑 FLAGSHIP LEGEND";
+    else if (myScore >= 15) rankEl.innerText = "🔥 STEAMER MASTER";
+    else rankEl.innerText = "⚡ DISPLAY RANGER";
+
+    // Overhandle Alert
+    const overBox = document.getElementById('overhandleBanner');
+    if (dash.overhandles && dash.overhandles.length > 0) {
       overBox.classList.remove('hidden');
-      document.getElementById('overhandleList').innerHTML = dashData.overhandles.slice(0, 3).map(o => `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#091326; padding:8px 10px; border-radius:8px; margin-top:6px; font-size:0.78rem;">
+      document.getElementById('overhandleList').innerHTML = dash.overhandles.slice(0, 3).map(o => `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#071022; padding:8px 10px; border-radius:9px; margin-top:6px; font-size:0.78rem;">
           <div>
-            <strong>${o.nama}</strong> (${o.tanggal} ${o.waktu})<br>
+            <strong>${o.nama}</strong> • <span style="color:var(--muted);">${o.tanggal} ${o.waktu}</span><br>
             <span style="color:#fde68a;">${o.artikel}: ${o.catatan}</span>
           </div>
           <button type="button" class="btn-amber btn-sm" onclick="takeoverOverhandle('${o.id}')">Ambil Alih</button>
@@ -527,41 +565,59 @@
       overBox.classList.add('hidden');
     }
 
-    // 2. Progress Terakhir (Semua Staf Hari Ini)
-    document.getElementById('tabRecent').innerHTML = dashData.recent.length ? dashData.recent.map(r => renderHistoryCard(r)).join('') : '<p style="text-align:center; color:var(--muted); font-size:0.84rem;">Belum ada progress hari ini.</p>';
+    // Tab 1: Progress Terakhir
+    document.getElementById('tabRecent').innerHTML = dash.recent.length
+      ? dash.recent.map(r => renderHistoryCard(r)).join('')
+      : '<p style="text-align:center; color:var(--muted); font-size:0.84rem;">Belum ada progress hari ini.</p>';
 
-    // 3. Leaderboard Top Progress
-    document.getElementById('tabLb').innerHTML = dashData.leaderboard.length ? dashData.leaderboard.map((u, idx) => `
-      <div class="lb-row">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <strong style="color:${idx === 0 ? '#fbbf24' : idx === 1 ? '#e2e8f0' : idx === 2 ? '#d97706' : 'var(--cyan)'}; font-size:1rem;">#${idx + 1}</strong>
-          <div>
-            <div style="font-weight:700; font-size:0.86rem;">${u.nama}</div>
-            <div style="font-size:0.72rem; color:var(--muted);">NIK ${u.nik}</div>
-          </div>
+    // Tab 2: Podium & Leaderboard
+    const lb = dash.leaderboard || [];
+    if (!lb.length) {
+      document.getElementById('tabLb').innerHTML = '<p style="text-align:center; color:var(--muted); font-size:0.84rem;">Belum ada skor hari ini.</p>';
+    } else {
+      const top3 = [lb[1], lb[0], lb[2]]; // 2nd, 1st, 3rd
+      const podiumHtml = `
+        <div class="podium">
+          ${top3[0] ? `<div class="pod-box pod-2"><div style="font-size:1.3rem;">🥈</div><div style="font-weight:800; font-size:0.78rem;">${top3[0].nama.split(' ')[0]}</div><div style="color:var(--cyan); font-size:0.74rem; font-weight:800;">${top3[0].count} pcs</div></div>` : '<div></div>'}
+          ${top3[1] ? `<div class="pod-box pod-1"><div style="font-size:1.6rem;">🥇</div><div style="font-weight:900; font-size:0.85rem;">${top3[1].nama.split(' ')[0]}</div><div style="color:#fbbf24; font-size:0.8rem; font-weight:900;">${top3[1].count} pcs</div></div>` : '<div></div>'}
+          ${top3[2] ? `<div class="pod-box pod-3"><div style="font-size:1.3rem;">🥉</div><div style="font-weight:800; font-size:0.78rem;">${top3[2].nama.split(' ')[0]}</div><div style="color:#fbbf24; font-size:0.74rem; font-weight:800;">${top3[2].count} pcs</div></div>` : '<div></div>'}
         </div>
-        <span style="background:rgba(16,185,129,0.16); color:var(--green); padding:4px 10px; border-radius:99px; font-weight:800; font-size:0.8rem;">${u.count} Artikel</span>
-      </div>
-    `).join('') : '<p style="text-align:center; color:var(--muted); font-size:0.84rem;">Belum ada skor hari ini.</p>';
+      `;
+      const restHtml = lb.map((u, idx) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:9px 12px; background:#081226; border:1px solid #1c3159; border-radius:11px; margin-bottom:7px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <strong style="color:var(--cyan);">#${idx + 1}</strong>
+            <div>
+              <div style="font-weight:700; font-size:0.84rem;">${u.nama}</div>
+              <div style="font-size:0.7rem; color:var(--muted);">NIK ${u.nik}</div>
+            </div>
+          </div>
+          <span style="background:rgba(16,185,129,0.16); color:var(--green); padding:4px 10px; border-radius:99px; font-weight:800; font-size:0.78rem;">${u.count} Artikel</span>
+        </div>
+      `).join('');
+      document.getElementById('tabLb').innerHTML = podiumHtml + restHtml;
+    }
 
-    // 4. Milik Saya
-    const mine = dashData.recent.filter(r => r.nik === currentUser.nik);
-    document.getElementById('tabMine').innerHTML = mine.length ? mine.map(r => renderHistoryCard(r)).join('') : '<p style="text-align:center; color:var(--muted); font-size:0.84rem;">Anda belum submit artikel hari ini.</p>';
+    // Tab 3: Milik Saya
+    const mine = dash.recent.filter(r => r.nik === currentUser.nik);
+    document.getElementById('tabMine').innerHTML = mine.length
+      ? mine.map(r => renderHistoryCard(r)).join('')
+      : '<p style="text-align:center; color:var(--muted); font-size:0.84rem;">Anda belum submit artikel hari ini.</p>';
   }
 
   function renderHistoryCard(r) {
     const isCanceled = r.status === 'DIBATALKAN';
     const canCancel = !isCanceled && (currentUser.role === 'ADMIN' || r.nik === currentUser.nik);
     return `
-      <div class="hist-item ${isCanceled ? 'hist-canceled' : ''}">
+      <div class="h-card ${isCanceled ? 'h-canceled' : ''}">
         <div style="display:flex; justify-content:space-between; align-items:start; gap:8px;">
           <div>
-            <strong style="font-size:0.86rem;">${r.artikel}</strong> • <span style="font-size:0.75rem; color:var(--cyan);">${r.nama}</span>
-            <div style="font-size:0.78rem; color:var(--text); margin-top:2px;">${r.namaProduk}</div>
-            <div style="font-size:0.72rem; color:var(--muted); margin-top:3px;">⏰ ${r.waktu} • Status: <strong style="color:${isCanceled ? 'var(--red)' : r.status === 'OVERHANDLE' ? 'var(--amber)' : 'var(--green)'};">${r.status}</strong></div>
-            <div style="font-size:0.72rem; color:var(--muted);">📝 ${r.catatan}</div>
+            <strong style="font-size:0.86rem;">${r.artikel}</strong> • <span style="font-size:0.74rem; color:var(--cyan);">${r.nama}</span>
+            <div style="font-size:0.78rem; color:#e2e8f0; margin-top:2px;">${r.namaProduk}</div>
+            <div style="font-size:0.71rem; color:var(--muted); margin-top:3px;">⏰ ${r.waktu} • Status: <strong style="color:${isCanceled ? 'var(--red)' : r.status === 'OVERHANDLE' ? 'var(--amber)' : 'var(--green)'};">${r.status}</strong></div>
+            <div style="font-size:0.71rem; color:var(--muted);">📝 ${r.catatan}</div>
           </div>
-          ${canCancel ? `<button type="button" class="btn-danger-sm" onclick="cancelSubmittedItem('${r.id}', '${r.artikel}')">Batalkan</button>` : ''}
+          ${canCancel ? `<button type="button" class="btn-cancel" onclick="cancelSubmitted('${r.id}', '${r.artikel}')">Batalkan</button>` : ''}
         </div>
       </div>
     `;
@@ -576,7 +632,7 @@
 
   function uploadBinExcel() {
     const file = document.getElementById('binFile').files[0];
-    if (!file) return alert("Pilih file export_by_bin (.xlsx / .csv)!");
+    if (!file) return alert("Pilih file export_by_bin (.xlsx / .csv) terlebih dahulu!");
     const info = document.getElementById('uploadInfo');
     const btn = document.getElementById('btnUploadBin');
     btn.disabled = true; info.innerText = "Membaca file Excel...";
@@ -588,7 +644,7 @@
       const CHUNK = 2500;
       for (let i = 0; i < rows.length; i += CHUNK) {
         info.innerText = `Sync baris ${i + 1} - ${Math.min(i + CHUNK, rows.length)} dari ${rows.length}...`;
-        await apiCall({ action: 'uploadBinBatch', isFirstBatch: i === 0, rows: rows.slice(i, i + CHUNK) });
+        await callApi({ action: 'uploadBinBatch', isFirstBatch: i === 0, rows: rows.slice(i, i + CHUNK) });
       }
       info.innerText = `Selesai! ${rows.length} baris bin terupdate.`;
       btn.disabled = false;
